@@ -1,0 +1,8 @@
+node_modules/
+.next/
+.next-integration/
+.env*
+!.env.example
+playwright-report/
+test-results/
+*.tsbuildinfo

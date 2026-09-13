@@ -1,0 +1,10 @@
+node_modules
+.next
+.next-integration
+.env*
+package-lock.json
+test-results
+playwright-report
+artifacts
+AGENTS.md
+CLAUDE.md
