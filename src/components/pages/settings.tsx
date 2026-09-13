@@ -184,8 +184,8 @@ export function SettingsView() {
               />
             </label>
             <p className="panel-note">
-              Challenge dates use Asia/Qyzylorda so each day opens at your local
-              midnight.
+              Challenge dates use Africa/Casablanca so each day opens at your
+              local midnight in Morocco.
             </p>
           </Panel>
           <Panel title="Your data, in your hands">

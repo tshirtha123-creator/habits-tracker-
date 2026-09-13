@@ -105,10 +105,10 @@ test("all 60 dates remain consecutive across daylight saving transition", () => 
     assert.equal(challengeDay(addDays("2026-09-13", i), "2026-09-13"), i + 1);
   assert.equal(addDays("2026-09-13", 59), "2026-11-11");
 });
-test("challenge day opens at Qyzylorda midnight", () => {
-  const instant = new Date("2026-09-12T19:00:00Z");
-  assert.equal(dateInTimeZone(instant, "Asia/Qyzylorda"), "2026-09-13");
-  assert.equal(dateInTimeZone(instant, "Europe/Paris"), "2026-09-12");
+test("challenge day opens at Morocco midnight", () => {
+  const instant = new Date("2026-09-12T23:00:00Z");
+  assert.equal(dateInTimeZone(instant, "Africa/Casablanca"), "2026-09-13");
+  assert.equal(dateInTimeZone(instant, "UTC"), "2026-09-12");
 });
 test("inactive, weekly, flexible, and bonus habits never reduce daily minimum score", () => {
   const s = fixture();

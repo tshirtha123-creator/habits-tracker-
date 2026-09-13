@@ -1,7 +1,7 @@
 import type { Settings } from "@/lib/types";
 export const TOTAL_DAYS = 60;
 // One shared calendar clock keeps browser controls and server validation aligned.
-export const CHALLENGE_TIME_ZONE = "Asia/Qyzylorda";
+export const CHALLENGE_TIME_ZONE = "Africa/Casablanca";
 export const PHASES = [
   {
     id: 1,

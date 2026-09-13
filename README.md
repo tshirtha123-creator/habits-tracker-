@@ -53,7 +53,7 @@ Environment files are gitignored. No database credentials are passed to the brow
 
 ## Rules and deliberate choices
 
-- Dates use **Asia/Qyzylorda** and calendar-day arithmetic, so each challenge day opens at local midnight.
+- Dates use Morocco's **Africa/Casablanca** timezone and calendar-day arithmetic, so each challenge day opens at local midnight.
 - Daily minimum and target scores are separate counts of achieved active requirements. Habits are shown in priority order; scores use the brief's explicit count-based formula.
 - The 08:00–09:00 wake-up routine is tracked as flexible guidance and excluded from the minimum score, matching the example of a protected Phase 2 minimum day.
 - Sport and Coursera are weekly quotas. An open week is never classified as missed. The initial and final partial calendar weeks retain the configured weekly quota, but stay open through their last challenge day.
