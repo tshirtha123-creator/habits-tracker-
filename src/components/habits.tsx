@@ -9,7 +9,10 @@ import {
   dayData,
   habitValue,
   ruleFor,
+  dailyActivity,
 } from "@/lib/scoring";
+import { getHabitRuntimeState } from "@/lib/habit-state";
+import { SessionButton } from "./pages/activities";
 import { sleepHours, today } from "@/lib/dates";
 import type { Habit } from "@/lib/types";
 import { HabitIcon, Progress, Panel, CheckMark } from "./primitives";
@@ -67,16 +70,28 @@ export function HabitsList({ compact = false }: { compact?: boolean }) {
     </div>
   );
 }
-function HabitRow({ habit: h, compact }: { habit: Habit; compact: boolean }) {
+export function HabitRow({
+  habit: h,
+  compact,
+}: {
+  habit: Habit;
+  compact: boolean;
+}) {
   const { state, date, patchDay, save } = useTracker();
   const d = dayData(state, date),
     rule = ruleFor(state, date, h),
     value = habitValue(state, date, h.id),
     level = achievement(value, rule, h.id),
-    disabled = date > today();
+    runtime = getHabitRuntimeState(h, date, state),
+    bonus = runtime.state === "bonus",
+    activity = dailyActivity(state, date, h),
+    disabled = date > today() || !runtime.canLog;
   const [expanded, setExpanded] = useState(!compact);
-  const status =
-    value >= rule.minimum
+  const status = bonus
+    ? activity.activities
+      ? "Bonus activity recorded"
+      : "Optional · Log early activity"
+    : value >= rule.minimum
       ? level === "exceeded"
         ? "Exceeded target"
         : level === "target"
@@ -86,8 +101,11 @@ function HabitRow({ habit: h, compact }: { habit: Habit; compact: boolean }) {
         ? "In progress"
         : "Not logged";
   const suffix = h.id === "sleep" ? "h" : h.id === "product" ? "min" : h.unit;
-  const shown =
-    h.id === "selfControl"
+  const shown = bonus
+    ? activity.activities
+      ? activity.detail
+      : "Optional today"
+    : h.id === "selfControl"
       ? d.selfControl === null
         ? "Not logged"
         : d.selfControl
@@ -108,7 +126,9 @@ function HabitRow({ habit: h, compact }: { habit: Habit; compact: boolean }) {
     else setExpanded(!expanded);
   };
   return (
-    <div className={`habit-row ${expanded ? "expanded" : ""}`}>
+    <div
+      className={`habit-row ${bonus ? "bonus-habit" : ""} ${expanded ? "expanded" : ""}`}
+    >
       <div className="habit-summary">
         <HabitIcon id={h.id} color={h.color} />
         <button
@@ -118,23 +138,27 @@ function HabitRow({ habit: h, compact }: { habit: Habit; compact: boolean }) {
         >
           <strong>
             {h.name}
-            {h.flexible && <span className="micro-badge">FLEXIBLE</span>}
+            {bonus && <span className="micro-badge bonus-badge">BONUS</span>}
           </strong>
           <small>
-            {compact
-              ? value
-                ? status
-                : h.id === "sleep"
-                  ? "7–8 hours of restorative rest"
-                  : h.subtitle
-              : h.id === "selfControl" && !state.settings.privateLabels
-                ? "Avoid masturbation"
-                : h.subtitle}
+            {bonus
+              ? `Activates in Phase ${runtime.activationPhase} · Day ${h.start}`
+              : compact
+                ? value
+                  ? status
+                  : h.id === "sleep"
+                    ? "7–8 hours of restorative rest"
+                    : h.subtitle
+                : h.id === "selfControl" && !state.settings.privateLabels
+                  ? "Avoid masturbation"
+                  : h.subtitle}
           </small>
         </button>
         <div className="habit-value">
           <span>{shown}</span>
-          <Progress value={(value / rule.target) * 100} color={h.color} />
+          {!bonus && (
+            <Progress value={(value / rule.target) * 100} color={h.color} />
+          )}
         </div>
         <button
           className={`habit-quick ${value >= rule.target ? "done" : ""}`}
@@ -157,30 +181,37 @@ function HabitRow({ habit: h, compact }: { habit: Habit; compact: boolean }) {
       </div>
       {expanded && (
         <div className="habit-detail">
-          <div className="rule-line">
-            <span>
-              Minimum{" "}
-              <strong>
-                {rule.minimum} {suffix}
-              </strong>
-            </span>
-            <span>
-              Target{" "}
-              <strong>
-                {h.id === "sleep"
-                  ? "7–8 h"
-                  : h.id === "wake"
-                    ? "08:00–09:00"
-                    : `${rule.target} ${suffix}`}
-              </strong>
-            </span>
-            <span>
-              Maximum{" "}
-              <strong>
-                {rule.maximum ?? "Open"} {rule.maximum ? suffix : ""}
-              </strong>
-            </span>
-          </div>
+          {bonus ? (
+            <p className="panel-note">
+              {runtime.label}. Extra activity is optional and never changes your
+              core score.
+            </p>
+          ) : (
+            <div className="rule-line">
+              <span>
+                Minimum{" "}
+                <strong>
+                  {rule.minimum} {suffix}
+                </strong>
+              </span>
+              <span>
+                Target{" "}
+                <strong>
+                  {h.id === "sleep"
+                    ? "7–8 h"
+                    : h.id === "wake"
+                      ? "08:00–09:00"
+                      : `${rule.target} ${suffix}`}
+                </strong>
+              </span>
+              <span>
+                Maximum{" "}
+                <strong>
+                  {rule.maximum ?? "Open"} {rule.maximum ? suffix : ""}
+                </strong>
+              </span>
+            </div>
+          )}
           {h.id === "prayer" && (
             <div className="prayer-checks">
               {PRAYERS.map((prayer, i) => (
@@ -281,9 +312,31 @@ function HabitRow({ habit: h, compact }: { habit: Habit; compact: boolean }) {
                   }
                   disabled={disabled}
                   value={d.wakeTime}
-                  onChange={(e) => patchDay(date, { wakeTime: e.target.value })}
+                  onChange={(e) =>
+                    patchDay(date, {
+                      wakeTime: e.target.value,
+                      ...(h.id === "wake"
+                        ? { morningRoutineLogged: Boolean(e.target.value) }
+                        : {}),
+                    })
+                  }
                 />
               </label>
+              {h.id === "wake" &&
+                bonus &&
+                d.wakeTime &&
+                !d.morningRoutineLogged && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={disabled}
+                    onClick={() =>
+                      patchDay(date, { morningRoutineLogged: true })
+                    }
+                  >
+                    Log morning routine
+                  </Button>
+                )}
               {h.id === "sleep" && (
                 <strong>
                   {sleepHours(d.bedtime, d.wakeTime).toFixed(1)}
@@ -382,43 +435,64 @@ function HabitRow({ habit: h, compact }: { habit: Habit; compact: boolean }) {
             className={`habit-status ${value >= rule.minimum ? "success" : ""}`}
           >
             {disabled ? "Available on this date" : status}
-            {h.flexible
-              ? " · A flexible routine, excluded from your minimum score"
-              : ""}
           </span>
         </div>
       )}
     </div>
   );
 }
-export function InactivePreview() {
+export function BonusHabits() {
   const { state, date } = useTracker();
-  const active = activeHabits(state, date).map((h) => h.id);
+  const habits = HABITS.filter((h) => {
+    const runtime = getHabitRuntimeState(h, date, state);
+    return runtime.state === "bonus" || runtime.state === "active_optional";
+  });
+  if (!habits.length) return null;
   return (
-    <Panel title="Room to grow" kicker="COMING IN YOUR NEXT PHASE">
-      <div className="inactive-list">
-        {HABITS.filter((h) => !active.includes(h.id) && h.id !== "eps").map(
-          (h) => (
-            <div key={h.id}>
+    <Panel
+      title="Bonus / extra effort"
+      kicker="WANT TO DO MORE?"
+      className="bonus-panel"
+    >
+      <p className="panel-note">
+        Core goals come first. Extra activities are optional.
+      </p>
+      <div className="habits-list">
+        {habits.map((h) =>
+          h.frequency === "daily" ? (
+            <HabitRow key={`${date}-${h.id}`} habit={h} compact={false} />
+          ) : (
+            <div className="bonus-session" key={h.id}>
               <HabitIcon id={h.id} color={h.color} />
               <div>
-                <strong>{h.name}</strong>
-                <small>
-                  Starts Day {h.start} ·{" "}
+                <h3>{h.name}</h3>
+                <span className="micro-badge bonus-badge">
+                  {getHabitRuntimeState(h, date, state).label}
+                </span>
+                <p className="panel-note">
                   {h.frequency === "optional"
-                    ? "Optional"
-                    : h.frequency === "weekly"
-                      ? "Weekly goal"
-                      : "Daily habit"}
-                </small>
+                    ? h.id === "web"
+                      ? "Optional professional work"
+                      : "Optional learning"
+                    : `Activates in Phase ${getHabitRuntimeState(h, date, state).activationPhase} · Weekly goal`}
+                </p>
+                {dailyActivity(state, date, h).activities > 0 && (
+                  <p className="bonus-text">
+                    {dailyActivity(state, date, h).detail}
+                  </p>
+                )}
+                {(h.id === "sport" ||
+                  h.id === "coursera" ||
+                  h.id === "web" ||
+                  h.id === "accounting") && <SessionButton type={h.id} />}
               </div>
-              <span className="micro-badge">NOT ACTIVE</span>
             </div>
           ),
         )}
       </div>
       <p className="panel-note">
-        Future habits never affect your current score.
+        Future habits are optional until their official phase. Bonus activity
+        never lowers your core score.
       </p>
     </Panel>
   );

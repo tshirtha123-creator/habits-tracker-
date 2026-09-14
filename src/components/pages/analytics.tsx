@@ -4,6 +4,8 @@ import { useTracker } from "../provider";
 import { HABITS } from "@/config/habits";
 import { addDays, challengeDay, today } from "@/lib/dates";
 import { aggregate, habitConsistency, streak } from "@/lib/analytics";
+import { getHabitRuntimeState } from "@/lib/habit-state";
+import { BonusSummary } from "../bonus-summary";
 import { Panel, Stat } from "../primitives";
 import { Button } from "../ui/button";
 import { DailyChart, MetricChart } from "../charts";
@@ -19,7 +21,8 @@ export function AnalyticsView() {
         : addDays(state.settings.startDate, 59),
     stats = aggregate(state, state.settings.startDate, end),
     self = streak(state, "selfControl", end),
-    phase3Days = Math.max(0, stats.days - 35);
+    early = (id: (typeof HABITS)[number]["id"]) =>
+      stats.bonus.byHabit.find((e) => e.habit.id === id)?.value ?? 0;
   return (
     <>
       <div className="report-heading">
@@ -63,7 +66,7 @@ export function AnalyticsView() {
         <Stat
           label="Quran pages"
           value={stats.quran}
-          detail={`${Math.max(0, stats.days - 14) ? (stats.quran / Math.max(1, stats.days - 14)).toFixed(1) : 0} pages per active day`}
+          detail={`${early("quran")} before activation · ${stats.quran - early("quran")} after activation`}
         />
         <Stat
           label="EPS learning"
@@ -73,11 +76,7 @@ export function AnalyticsView() {
         <Stat
           label="Digital product"
           value={`${(stats.product / 60).toFixed(1)}h`}
-          detail={
-            state.milestones.find((m) => m.name === "Launch")?.completed
-              ? "Launched"
-              : "In progress"
-          }
+          detail={`${(early("product") / 60).toFixed(1)}h before activation · ${((stats.product - early("product")) / 60).toFixed(1)}h after activation`}
         />
         <Stat
           label="Average sleep"
@@ -92,19 +91,24 @@ export function AnalyticsView() {
         <Stat
           label="Sport sessions"
           value={stats.sport}
-          detail={`${phase3Days ? (stats.sport / (phase3Days / 7)).toFixed(1) : 0} / week average`}
+          detail={`${early("sport")} bonus · ${stats.sport - early("sport")} official sessions`}
         />
         <Stat
           label="Coursera sessions"
           value={stats.coursera}
-          detail={`${phase3Days ? (stats.coursera / (phase3Days / 7)).toFixed(1) : 0} / week average`}
+          detail={`${early("coursera")} bonus · ${stats.coursera - early("coursera")} official sessions`}
         />
         <Stat
           label="Productive web work"
           value={`${(stats.web / 60).toFixed(1)}h`}
-          detail={`${stats.accounting} optional accounting sessions`}
+          detail={`${stats.accounting} optional accounting sessions · ${(stats.accountingMinutes / 60).toFixed(1)}h`}
         />
       </div>
+      <BonusSummary
+        start={state.settings.startDate}
+        end={end}
+        title="Extra effort over the journey"
+      />
       <DailyChart />
       <div className="analytics-grid">
         <MetricChart kind="sleep" title="Restful sleep · hours" />
@@ -142,11 +146,35 @@ export function AnalyticsView() {
           </div>
           {HABITS.filter((h) => h.frequency === "daily").map((h) => {
             const s = streak(state, h.id, end);
+            const official = getHabitRuntimeState(
+              h,
+              end,
+              state,
+            ).officialStreakActive;
+            const earlyDays =
+              stats.bonus.byHabit.find((e) => e.habit.id === h.id)?.earlyDays ??
+              0;
             return (
               <div key={h.id}>
-                <span>{h.name}</span>
-                <span>{habitConsistency(state, h.id, end)}%</span>
-                <span>{s.current} days</span>
+                <span>
+                  {h.name}
+                  {earlyDays > 0 && (
+                    <small className="bonus-text">
+                      {" "}
+                      · {earlyDays} early activity days
+                    </small>
+                  )}
+                </span>
+                <span>
+                  {official || s.longest
+                    ? `${habitConsistency(state, h.id, end)}%`
+                    : "Not started"}
+                </span>
+                <span>
+                  {official || s.longest
+                    ? `${s.current} days`
+                    : `Starts Day ${h.start}`}
+                </span>
                 <span>{s.longest} days</span>
               </div>
             );

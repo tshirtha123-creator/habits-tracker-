@@ -13,6 +13,7 @@ import {
 } from "@/lib/dates";
 import { activeHabits, scoreDay } from "@/lib/scoring";
 import { aggregate } from "@/lib/analytics";
+import { BonusSummary } from "../bonus-summary";
 import { Panel, Stat } from "../primitives";
 import type { Review } from "@/lib/types";
 import { habitValue, ruleFor } from "@/lib/scoring";
@@ -37,8 +38,7 @@ export function ReviewsView() {
   const rankings = HABITS.filter(
     (h) =>
       h.frequency === "daily" &&
-      !h.flexible &&
-      datesBetween(start, end).some((d) =>
+      datesBetween(start, today() < end ? today() : end).some((d) =>
         activeHabits(state, d).some((x) => x.id === h.id),
       ),
   )
@@ -126,6 +126,11 @@ export function ReviewsView() {
               ))}
             </div>
           </Panel>
+          <BonusSummary
+            start={start}
+            end={today() < end ? today() : end}
+            title="Extra effort this week"
+          />
           <div className="quote-card">
             <Sparkles size={19} />
             <p>

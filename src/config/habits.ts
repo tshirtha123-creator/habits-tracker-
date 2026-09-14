@@ -12,6 +12,8 @@ export const HABITS: Habit[] = [
     priority: 1,
     color: "#35d3a0",
     frequency: "daily",
+    allowEarlyAccess: true,
+    requiredAfterActivation: true,
   },
   {
     id: "istighfar",
@@ -25,6 +27,8 @@ export const HABITS: Habit[] = [
     priority: 1,
     color: "#35d3a0",
     frequency: "daily",
+    allowEarlyAccess: true,
+    requiredAfterActivation: true,
   },
   {
     id: "selfControl",
@@ -38,6 +42,8 @@ export const HABITS: Habit[] = [
     priority: 1,
     color: "#df91b6",
     frequency: "daily",
+    allowEarlyAccess: true,
+    requiredAfterActivation: true,
   },
   {
     id: "sleep",
@@ -51,6 +57,8 @@ export const HABITS: Habit[] = [
     priority: 1,
     color: "#8c9cff",
     frequency: "daily",
+    allowEarlyAccess: true,
+    requiredAfterActivation: true,
   },
   {
     id: "eps",
@@ -64,6 +72,8 @@ export const HABITS: Habit[] = [
     priority: 2,
     color: "#56c6e7",
     frequency: "daily",
+    allowEarlyAccess: true,
+    requiredAfterActivation: true,
   },
   {
     id: "quran",
@@ -77,6 +87,8 @@ export const HABITS: Habit[] = [
     priority: 3,
     color: "#35d3a0",
     frequency: "daily",
+    allowEarlyAccess: true,
+    requiredAfterActivation: true,
   },
   {
     id: "wake",
@@ -90,7 +102,8 @@ export const HABITS: Habit[] = [
     priority: 3,
     color: "#e4c083",
     frequency: "daily",
-    flexible: true,
+    allowEarlyAccess: true,
+    requiredAfterActivation: true,
   },
   {
     id: "product",
@@ -104,6 +117,8 @@ export const HABITS: Habit[] = [
     priority: 3,
     color: "#a28bfa",
     frequency: "daily",
+    allowEarlyAccess: true,
+    requiredAfterActivation: true,
   },
   {
     id: "sport",
@@ -117,6 +132,8 @@ export const HABITS: Habit[] = [
     priority: 4,
     color: "#f2b76c",
     frequency: "weekly",
+    allowEarlyAccess: true,
+    requiredAfterActivation: true,
   },
   {
     id: "coursera",
@@ -130,6 +147,8 @@ export const HABITS: Habit[] = [
     priority: 4,
     color: "#56c6e7",
     frequency: "weekly",
+    allowEarlyAccess: true,
+    requiredAfterActivation: true,
   },
   {
     id: "web",
@@ -143,6 +162,8 @@ export const HABITS: Habit[] = [
     priority: 4,
     color: "#a28bfa",
     frequency: "optional",
+    allowEarlyAccess: true,
+    requiredAfterActivation: false,
   },
   {
     id: "accounting",
@@ -156,6 +177,8 @@ export const HABITS: Habit[] = [
     priority: 5,
     color: "#8c9aaa",
     frequency: "optional",
+    allowEarlyAccess: true,
+    requiredAfterActivation: false,
   },
 ];
 export const PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];

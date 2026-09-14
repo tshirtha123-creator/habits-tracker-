@@ -2,6 +2,7 @@
 import { Check, Flag } from "lucide-react";
 import { useTracker } from "../provider";
 import { challengeDay, today } from "@/lib/dates";
+import { getHabitRuntimeState } from "@/lib/habit-state";
 import { dayData, ruleFor } from "@/lib/scoring";
 import { HABITS } from "@/config/habits";
 import { aggregate, streak } from "@/lib/analytics";
@@ -20,7 +21,11 @@ export function ProductView() {
   const data = dayData(state, date),
     total = aggregate(state, state.settings.startDate, today()),
     progress = (state.milestones.filter((m) => m.completed).length / 8) * 100,
-    active = challengeDay(date, state.settings.startDate) >= 15,
+    runtime = getHabitRuntimeState(
+      HABITS.find((h) => h.id === "product")!,
+      date,
+      state,
+    ),
     days = Math.max(
       0,
       Math.min(46, challengeDay(today(), state.settings.startDate) - 14),
@@ -66,7 +71,7 @@ export function ProductView() {
             {state.milestones.map((m, i) => (
               <button
                 disabled={
-                  challengeDay(today(), state.settings.startDate) < 15 ||
+                  challengeDay(today(), state.settings.startDate) < 1 ||
                   challengeDay(today(), state.settings.startDate) > 60
                 }
                 key={m.id}
@@ -107,18 +112,24 @@ export function ProductView() {
           <Stat
             label="Time invested today"
             value={`${Math.floor(data.product / 60)}h ${data.product % 60}m`}
-            detail={`${rule.minimum / 60}h minimum · ${rule.target / 60}h target · ${rule.maximum === null ? "Open maximum" : `${rule.maximum / 60}h maximum`}`}
+            detail={
+              runtime.state === "bonus"
+                ? runtime.label
+                : `${rule.minimum / 60}h minimum · ${rule.target / 60}h target · ${rule.maximum === null ? "Open maximum" : `${rule.maximum / 60}h maximum`}`
+            }
           />
-          <Progress
-            value={(data.product / rule.target) * 100}
-            color="#a28bfa"
-          />
+          {runtime.state !== "bonus" && (
+            <Progress
+              value={(data.product / rule.target) * 100}
+              color="#a28bfa"
+            />
+          )}
           <div className="counter-controls">
             <NumberField
               label="Product minutes"
               value={data.product}
               max={1440}
-              disabled={!active || date > today()}
+              disabled={!runtime.canLog || date > today()}
               onCommit={(product) =>
                 patchDay(date, { product: Math.round(product) })
               }
@@ -131,16 +142,17 @@ export function ProductView() {
                 key={m}
                 variant="outline"
                 size="sm"
-                disabled={!active || date > today()}
+                disabled={!runtime.canLog || date > today()}
                 onClick={() => patchDay(date, { product: m })}
               >
                 {m / 60}h
               </Button>
             ))}
           </div>
-          {!active && (
+          {runtime.state === "bonus" && (
             <p className="panel-note">
-              Your digital product routine begins in Phase 2.
+              Log early work now. Your required routine begins in Phase 2; bonus
+              time stays separate from your core score.
             </p>
           )}
         </Panel>
@@ -152,7 +164,7 @@ export function ProductView() {
             />
             <Stat
               label="Average per active day"
-              value={`${days ? (total.product / 60 / days).toFixed(1) : 0}h`}
+              value={`${days ? ((total.product - (total.bonus.byHabit.find((e) => e.habit.id === "product")?.value ?? 0)) / 60 / days).toFixed(1) : 0}h`}
             />
             <Stat
               label="Current streak"

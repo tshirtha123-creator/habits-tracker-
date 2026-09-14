@@ -21,7 +21,9 @@ export type Habit = Rule & {
   priority: number;
   color: string;
   frequency: "daily" | "weekly" | "optional";
-  flexible?: boolean;
+  allowEarlyAccess: boolean;
+  requiredAfterActivation: boolean;
+  enabled?: boolean;
 };
 export type Settings = {
   startDate: string;
@@ -37,6 +39,7 @@ export type DayData = {
   selfControl: boolean | null;
   bedtime: string;
   wakeTime: string;
+  morningRoutineLogged?: boolean;
   quran: number;
   product: number;
   note: string;

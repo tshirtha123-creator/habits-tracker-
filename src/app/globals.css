@@ -1864,6 +1864,71 @@ svg {
   margin-top: 6px;
   line-height: 1.8;
 }
+.bonus-badge {
+  color: #b9a9e8;
+  background: #a28bfa12;
+  border: 1px solid #a28bfa30;
+  white-space: normal;
+}
+.bonus-text,
+.bonus-summary > .panel-header svg {
+  color: #b9a9e8;
+}
+.bonus-session {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border);
+}
+.bonus-session > div {
+  min-width: 0;
+}
+.bonus-session h3 {
+  margin-bottom: 8px;
+}
+.bonus-session p,
+.bonus-summary strong {
+  overflow-wrap: anywhere;
+}
+.bonus-summary .review-stats > div {
+  gap: 12px;
+  align-items: flex-start;
+}
+.bonus-summary .review-stats strong {
+  text-align: right;
+}
+.core-completion > strong {
+  font-size: 20px;
+}
+.core-completion > p {
+  color: var(--muted);
+  margin-top: 8px;
+}
+.matrix-cell.bonus_empty,
+.legend-square.bonus_empty {
+  background: #a28bfa0c;
+  border: 1px solid #a28bfa45;
+}
+.matrix-cell.bonus_completed,
+.legend-square.bonus_completed,
+.matrix-cell.optional_completed,
+.legend-square.optional_completed {
+  background: #a28bfa38;
+  border: 1px solid #a28bfa90;
+  color: #c9baf1;
+}
+.matrix-cell.required_missed,
+.legend-square.required_missed {
+  background: #c8787822;
+  border: 1px solid #c8787870;
+}
+.matrix-cell.completed_program,
+.legend-square.completed_program {
+  background: #56c6e722;
+  border: 1px solid #56c6e766;
+  color: #56c6e7;
+}
 .inactive-list {
   display: flex;
   flex-direction: column;

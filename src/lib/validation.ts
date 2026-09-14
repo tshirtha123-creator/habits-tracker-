@@ -16,6 +16,7 @@ export const dayPatch = z
     selfControl: z.boolean().nullable().optional(),
     bedtime: time.optional(),
     wakeTime: time.optional(),
+    morningRoutineLogged: z.boolean().optional(),
     quran: z.number().int().min(0).max(10000).optional(),
     product: z.number().int().min(0).max(1440).optional(),
     note: z.string().max(10000).optional(),

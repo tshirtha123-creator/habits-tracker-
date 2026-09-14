@@ -1,6 +1,7 @@
 import { HABITS } from "@/config/habits";
-import { addDays, challengeDay, sleepHours, weekBounds } from "./dates";
+import { addDays, datesBetween, sleepHours, weekBounds } from "./dates";
 import type { AppState, DayData, Habit, HabitId, Rule } from "./types";
+import { getHabitRuntimeState } from "./habit-state";
 export const emptyDay = (): DayData => ({
   prayers: [false, false, false, false, false],
   istighfar: 0,
@@ -33,14 +34,10 @@ export function ruleFor(state: AppState, date: string, habit: Habit): Rule {
   return rule;
 }
 export function activeHabits(state: AppState, date: string): Habit[] {
-  const day = challengeDay(date, state.settings.startDate);
-  if (day < 1 || day > 60) return [];
-  const completedBefore = state.videos.filter(
-    (v) => v.completedDate && v.completedDate < date,
-  ).length;
-  return HABITS.filter(
-    (h) => day >= h.start && (h.id !== "eps" || completedBefore < 70),
-  );
+  return HABITS.filter((h) => {
+    const { state: runtime } = getHabitRuntimeState(h, date, state);
+    return runtime === "active_required" || runtime === "active_optional";
+  });
 }
 export function habitValue(state: AppState, date: string, id: HabitId): number {
   const d = dayData(state, date);
@@ -62,17 +59,11 @@ export function habitValue(state: AppState, date: string, id: HabitId): number {
     case "product":
       return d.product;
     default: {
-      const { start, end } = weekBounds(date, state.settings.weekStart);
-      const sessions = state.sessions.filter(
-        (s) =>
-          s.type === id &&
-          (id === "sport" || id === "coursera"
-            ? s.date >= start && s.date <= end && s.date <= date
-            : s.date === date),
-      );
-      return id === "sport" || id === "coursera"
-        ? sessions.length
-        : sessions.reduce((a, s) => a + s.minutes, 0);
+      if (id === "sport" || id === "coursera")
+        return weeklyScore(state, date, id).value;
+      return state.sessions
+        .filter((s) => s.type === id && s.date === date)
+        .reduce((sum, s) => sum + s.minutes, 0);
     }
   }
 }
@@ -88,8 +79,8 @@ export function achievement(value: number, rule: Rule, id?: HabitId) {
   return "target";
 }
 export function scoreDay(state: AppState, date: string) {
-  const habits = activeHabits(state, date).filter(
-    (h) => h.frequency === "daily" && !h.flexible,
+  const habits = HABITS.filter(
+    (h) => getHabitRuntimeState(h, date, state).affectsMinimumScore,
   );
   let minimum = 0,
     target = 0,
@@ -98,7 +89,11 @@ export function scoreDay(state: AppState, date: string) {
     const r = ruleFor(state, date, h);
     const v = habitValue(state, date, h.id);
     if (v >= r.minimum) minimum++;
-    if (v >= r.target) target++;
+    if (
+      getHabitRuntimeState(h, date, state).affectsTargetScore &&
+      v >= r.target
+    )
+      target++;
     if (achievement(v, r, h.id) === "exceeded") exceeded++;
   }
   const total = habits.length;
@@ -109,7 +104,7 @@ export function scoreDay(state: AppState, date: string) {
     : minimum < total
       ? "In progress"
       : target === total
-        ? exceeded
+        ? exceeded || getBonusActivitySummary(state, date).activities > 0
           ? "Exceptional day"
           : "Target day"
         : target >= total / 2
@@ -124,7 +119,8 @@ export function weeklyScore(
   asOf: string = date,
 ) {
   const { start, end } = weekBounds(date, state.settings.weekStart);
-  const phaseStart = addDays(state.settings.startDate, 35);
+  const habit = HABITS.find((h) => h.id === id)!;
+  const phaseStart = addDays(state.settings.startDate, habit.start - 1);
   const challengeEnd = addDays(state.settings.startDate, 59);
   const effectiveEnd = end < challengeEnd ? end : challengeEnd;
   const cutoff = asOf < effectiveEnd ? asOf : effectiveEnd;
@@ -136,14 +132,17 @@ export function weeklyScore(
       s.date <= cutoff,
   ).length;
   const active =
-    end >= phaseStart && start <= challengeEnd && asOf >= phaseStart;
+    getHabitRuntimeState(habit, date, state).affectsWeeklyScore &&
+    end >= phaseStart &&
+    start <= challengeEnd &&
+    asOf >= phaseStart;
   const rule = ruleFor(
     state,
     date,
     HABITS.find((h) => h.id === id)!,
   );
   return {
-    value,
+    value: active ? value : 0,
     ...rule,
     active,
     start,
@@ -161,4 +160,116 @@ export function weeklyScore(
               ? "Incomplete"
               : "Missed",
   };
+}
+
+// A daily activity count is distinct from meeting a required minimum.
+// Session habits count actual sessions, never cumulative weekly progress.
+export function dailyActivity(state: AppState, date: string, habit: Habit) {
+  const sessions = state.sessions.filter(
+    (s) => s.date === date && s.type === habit.id,
+  );
+  const data = dayData(state, date);
+  const value =
+    habit.frequency === "weekly"
+      ? sessions.length
+      : habit.id === "wake"
+        ? data.wakeTime && data.morningRoutineLogged
+          ? 1
+          : 0
+        : habitValue(state, date, habit.id);
+  return {
+    value,
+    activities: sessions.length || (value > 0 ? 1 : 0),
+    minutes:
+      habit.id === "product"
+        ? data.product
+        : sessions.reduce((sum, s) => sum + s.minutes, 0),
+    detail: sessions.length
+      ? sessions.map((s) => `${s.name} · ${s.minutes}m`).join(", ")
+      : habit.id === "wake"
+        ? data.wakeTime
+        : `${Number(value.toFixed(1))} ${habit.unit}`,
+  };
+}
+
+export function getBonusActivitySummary(
+  state: AppState,
+  start: string,
+  end = start,
+) {
+  const entries = datesBetween(start, end).flatMap((date) =>
+    HABITS.flatMap((habit) => {
+      const runtime = getHabitRuntimeState(habit, date, state);
+      if (runtime.state !== "bonus" && runtime.state !== "active_optional")
+        return [];
+      const activity = dailyActivity(state, date, habit);
+      return activity.activities
+        ? [{ date, habit, early: runtime.state === "bonus", ...activity }]
+        : [];
+    }),
+  );
+  return {
+    entries,
+    activities: entries.reduce((sum, e) => sum + e.activities, 0),
+    minutes: entries.reduce((sum, e) => sum + e.minutes, 0),
+    types: [...new Set(entries.map((e) => e.habit.id))],
+    byHabit: HABITS.map((habit) => {
+      const matching = entries.filter((e) => e.habit.id === habit.id);
+      return {
+        habit,
+        activities: matching.reduce((sum, e) => sum + e.activities, 0),
+        value: matching.reduce((sum, e) => sum + e.value, 0),
+        minutes: matching.reduce((sum, e) => sum + e.minutes, 0),
+        earlyDays: matching.filter((e) => e.early).length,
+      };
+    }).filter((e) => e.activities > 0),
+  };
+}
+
+export type MatrixState =
+  | "inactive"
+  | "future"
+  | "bonus_empty"
+  | "bonus_completed"
+  | "required_missed"
+  | "pending"
+  | "minimum"
+  | "target"
+  | "exceeded"
+  | "optional_empty"
+  | "optional_completed"
+  | "completed_program"
+  | "weekly";
+
+export function getHabitMatrixState(
+  state: AppState,
+  date: string,
+  habit: Habit,
+  asOf: string,
+): MatrixState {
+  const runtime = getHabitRuntimeState(habit, date, state);
+  if (runtime.state === "inactive") return "inactive";
+  if (runtime.state === "completed") return "completed_program";
+  if (date > asOf) return "future";
+  const activity = dailyActivity(state, date, habit);
+  if (runtime.state === "bonus")
+    return activity.activities ? "bonus_completed" : "bonus_empty";
+  if (runtime.state === "active_optional")
+    return activity.activities ? "optional_completed" : "optional_empty";
+  if (habit.id === "sport" || habit.id === "coursera") {
+    const week = weeklyScore(state, date, habit.id, asOf);
+    if (week.value >= week.target) return "target";
+    if (week.value >= week.minimum) return "minimum";
+    return week.closed ? "required_missed" : "weekly";
+  }
+  const level = achievement(
+    habitValue(state, date, habit.id),
+    ruleFor(state, date, habit),
+    habit.id,
+  );
+  return level === "missed"
+    ? date < asOf
+      ? "required_missed"
+      : "pending"
+    : level;
 }

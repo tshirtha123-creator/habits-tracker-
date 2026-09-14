@@ -5,6 +5,7 @@ import { HABITS } from "@/config/habits";
 import { PHASES } from "@/config/challenge";
 import { addDays, challengeDay, formatDate, today } from "@/lib/dates";
 import { aggregate, epsStats } from "@/lib/analytics";
+import { BonusSummary } from "../bonus-summary";
 import { HabitIcon, Panel, Progress, Stat } from "../primitives";
 
 export function PhasesView() {
@@ -50,17 +51,36 @@ export function PhasesView() {
                   value={`${stats.minimumDays} / ${p.end - p.start + 1}`}
                 />
               </div>
+              <div className="review-stats">
+                <div>
+                  <span>EPS videos</span>
+                  <strong>{stats.eps}</strong>
+                </div>
+                <div>
+                  <span>Istighfar</span>
+                  <strong>{stats.istighfar.toLocaleString()}</strong>
+                </div>
+                <div>
+                  <span>Average sleep</span>
+                  <strong>{stats.sleep.toFixed(1)}h</strong>
+                </div>
+              </div>
+              <BonusSummary
+                start={start}
+                end={today() < end ? today() : end}
+                title="Phase extra effort"
+              />
               <div className="phase-habits">
                 {HABITS.filter((h) => h.start <= p.start).map((h) => (
                   <div key={h.id}>
                     <HabitIcon id={h.id} color={h.color} />
                     <span>{h.name}</span>
-                    {h.start === p.start && p.id !== 1 ? (
+                    {h.frequency === "optional" ? (
+                      <small>Optional</small>
+                    ) : h.start === p.start && p.id !== 1 ? (
                       <span className="micro-badge">NEW</span>
                     ) : h.id === "eps" && p.id === 3 ? (
                       <small>If unfinished</small>
-                    ) : h.frequency === "optional" ? (
-                      <small>Optional</small>
                     ) : h.frequency === "weekly" ? (
                       <small>Weekly</small>
                     ) : null}

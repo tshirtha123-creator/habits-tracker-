@@ -3,8 +3,9 @@ import { useState } from "react";
 import { Edit3, Plus, Trash2 } from "lucide-react";
 import { useTracker } from "../provider";
 import { HABITS } from "@/config/habits";
-import { addDays, challengeDay, formatDate, today } from "@/lib/dates";
-import { weeklyScore } from "@/lib/scoring";
+import { addDays, formatDate, today } from "@/lib/dates";
+import { getHabitRuntimeState } from "@/lib/habit-state";
+import { getBonusActivitySummary, weeklyScore } from "@/lib/scoring";
 import { Empty, HabitIcon, Panel, Progress, Stat } from "../primitives";
 import { Button } from "../ui/button";
 import type { Session } from "@/lib/types";
@@ -16,37 +17,57 @@ export function WeeklyActivities() {
     <div className="weekly-activities">
       {(["sport", "coursera"] as const).map((type) => {
         const s = weeklyScore(state, date, type, today());
+        const runtime = getHabitRuntimeState(
+          HABITS.find((h) => h.id === type)!,
+          date,
+          state,
+        );
+        const bonus = getBonusActivitySummary(
+          state,
+          s.start,
+          date < today() ? date : today(),
+        ).entries.filter((e) => e.habit.id === type);
         return (
           <Panel
             title={type === "sport" ? "Move your body" : "Keep learning"}
-            kicker={`${type.toUpperCase()} · WEEKLY GOAL`}
+            kicker={`${type.toUpperCase()} · ${s.active ? "WEEKLY GOAL" : runtime.label.toUpperCase()}`}
             key={type}
           >
-            <div className="weekly-goal">
-              <HabitIcon
-                id={type}
-                color={type === "sport" ? "#f2b76c" : "#56c6e7"}
-              />
-              <strong>
-                {s.value}
-                <small> / {s.target} sessions</small>
-              </strong>
-            </div>
-            <Progress
-              value={(s.value / s.target) * 100}
-              color={type === "sport" ? "#f2b76c" : "#56c6e7"}
-            />
-            <div className="weekly-quota">
-              <span>
-                Minimum: {s.value} / {s.minimum}
-              </span>
-              <span>
-                Target: {s.value} / {s.target}
-              </span>
-            </div>
-            <p className="panel-note">
-              {s.status} · {formatDate(s.start)}–{formatDate(s.end)}
-            </p>
+            {s.active ? (
+              <>
+                <div className="weekly-goal">
+                  <HabitIcon
+                    id={type}
+                    color={type === "sport" ? "#f2b76c" : "#56c6e7"}
+                  />
+                  <strong>
+                    {s.value}
+                    <small> / {s.target} sessions</small>
+                  </strong>
+                </div>
+                <Progress
+                  value={(s.value / s.target) * 100}
+                  color={type === "sport" ? "#f2b76c" : "#56c6e7"}
+                />
+                <div className="weekly-quota">
+                  <span>
+                    Minimum: {s.value} / {s.minimum}
+                  </span>
+                  <span>
+                    Target: {s.value} / {s.target}
+                  </span>
+                </div>
+                <p className="panel-note">
+                  {s.status} · {formatDate(s.start)}–{formatDate(s.end)}
+                </p>
+              </>
+            ) : (
+              <p className="panel-note">
+                {bonus.reduce((sum, e) => sum + e.activities, 0)} bonus sessions
+                this week. Official weekly goals begin Day{" "}
+                {runtime.activationDay}.
+              </p>
+            )}
             <SessionButton type={type} />
           </Panel>
         );
@@ -110,7 +131,7 @@ export function ProjectsView() {
           .length ? (
           <Empty
             title="Make room for the next chapter."
-            description="Activity tracking begins in Phase 3. Log sport, learning, and real project work here."
+            description="Log sport, learning, and project work from Day 1. Early activity is bonus effort until its official phase."
           />
         ) : (
           <div className="session-list">
@@ -140,7 +161,7 @@ function SessionRow({
   session: Session;
   edit: () => void;
 }) {
-  const { save } = useTracker();
+  const { save, state } = useTracker();
   return (
     <div className="session-row">
       <HabitIcon
@@ -152,7 +173,16 @@ function SessionRow({
         <small>
           {[s.module, s.task, s.notes].filter(Boolean).join(" · ") || s.type}
         </small>
-        <span>{formatDate(s.date)}</span>
+        <span>
+          {formatDate(s.date)} ·{" "}
+          {
+            getHabitRuntimeState(
+              HABITS.find((h) => h.id === s.type)!,
+              s.date,
+              state,
+            ).label
+          }
+        </span>
       </div>
       <strong>{s.minutes}m</strong>
       <button
@@ -188,8 +218,14 @@ export function SessionButton({ type }: { type: Session["type"] }) {
         variant="outline"
         size="sm"
         disabled={
-          date > today() || challengeDay(date, state.settings.startDate) < 36
+          date > today() ||
+          !getHabitRuntimeState(
+            HABITS.find((h) => h.id === type)!,
+            date,
+            state,
+          ).canLog
         }
+        aria-label={`Log ${type === "web" ? "project work" : type === "accounting" ? "bonus learning" : type + " session"}`}
         onClick={() => setOpen(true)}
       >
         <Plus size={14} />
@@ -259,6 +295,7 @@ function SessionEditor({
               : "Course name"}
           {type === "sport" ? (
             <select
+              aria-label="Activity"
               value={s.name}
               onChange={(e) => setS({ ...s, name: e.target.value })}
             >
@@ -301,7 +338,7 @@ function SessionEditor({
             type="date"
             required
             value={s.date}
-            min={addDays(state.settings.startDate, 35)}
+            min={state.settings.startDate}
             max={
               today() < addDays(state.settings.startDate, 59)
                 ? today()

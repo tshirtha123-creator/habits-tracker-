@@ -11,7 +11,8 @@ import {
 import { HABITS } from "@/config/habits";
 import { challengeDay, today } from "@/lib/dates";
 import { emptyDay } from "@/lib/scoring";
-import type { Settings } from "@/lib/types";
+import { getHabitRuntimeState } from "@/lib/habit-state";
+import type { HabitId, Settings } from "@/lib/types";
 const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("day"), date: dateSchema, patch: dayPatch }),
   z.object({ type: z.literal("deleteDay"), date: dateSchema }),
@@ -76,14 +77,20 @@ export async function POST(request: Request) {
       `SELECT settings FROM ${DB_SCHEMA}.challenges WHERE id=1 FOR UPDATE`,
     );
     const settings = row.rows[0].settings as Settings;
-    const validateDate = (date: string, start = 1) => {
+    const validateDate = (date: string) => {
       const day = challengeDay(date, settings.startDate);
-      if (day < start || day > 60)
+      if (day < 1 || day > 60)
         throw new Error("This activity is not active on the selected date.");
       if (date > today())
         throw new Error(
           "Future days are available to preview. Log progress on or after that date.",
         );
+    };
+    const validateHabit = (date: string, id: HabitId) => {
+      validateDate(date);
+      const habit = HABITS.find((h) => h.id === id)!;
+      if (!getHabitRuntimeState(habit, date, { settings }).canLog)
+        throw new Error("This activity is not active on the selected date.");
     };
     const snapshot = Object.fromEntries(
       HABITS.map((h) => [
@@ -103,11 +110,22 @@ export async function POST(request: Request) {
     switch (action.type) {
       case "day": {
         validateDate(action.date);
-        if (
-          action.patch.quran !== undefined ||
-          action.patch.product !== undefined
-        )
-          validateDate(action.date, 15);
+        const fields: Partial<Record<keyof typeof action.patch, HabitId>> = {
+          prayers: "prayer",
+          istighfar: "istighfar",
+          selfControl: "selfControl",
+          bedtime: "sleep",
+          wakeTime: "sleep",
+          morningRoutineLogged: "wake",
+          quran: "quran",
+          product: "product",
+        };
+        for (const key of Object.keys(
+          action.patch,
+        ) as (keyof typeof action.patch)[]) {
+          const id = fields[key];
+          if (id) validateHabit(action.date, id);
+        }
         await ensureLog(action.date);
         await client.query(
           `UPDATE ${DB_SCHEMA}.daily_logs SET data=data || $2::jsonb,updated_at=now() WHERE date=$1`,
@@ -156,7 +174,7 @@ export async function POST(request: Request) {
       }
       case "session": {
         const s = action.session;
-        validateDate(s.date, 36);
+        validateHabit(s.date, s.type);
         await ensureLog(s.date);
         await client.query(
           `INSERT INTO ${DB_SCHEMA}.sessions(id,date,type,name,module,task,minutes,notes) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(id) DO UPDATE SET date=EXCLUDED.date,type=EXCLUDED.type,name=EXCLUDED.name,module=EXCLUDED.module,task=EXCLUDED.task,minutes=EXCLUDED.minutes,notes=EXCLUDED.notes`,
@@ -170,7 +188,7 @@ export async function POST(request: Request) {
         ]);
         break;
       case "milestone": {
-        validateDate(today(), 15);
+        validateHabit(today(), "product");
         await client.query(
           `UPDATE ${DB_SCHEMA}.product_milestones SET completed=$2 WHERE id=$1`,
           [action.id, action.completed],

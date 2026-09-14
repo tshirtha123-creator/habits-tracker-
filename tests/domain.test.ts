@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_SETTINGS, PRODUCT_MILESTONES } from "../src/config/challenge";
+import { DEFAULT_SETTINGS } from "../src/config/challenge";
 import { HABITS } from "../src/config/habits";
 import {
   addDays,
@@ -23,28 +23,8 @@ import {
 } from "../src/lib/scoring";
 import { aggregate, epsStats, streak } from "../src/lib/analytics";
 import { dayPatch, settingsSchema } from "../src/lib/validation";
-import type { AppState } from "../src/lib/types";
-export function fixture(): AppState {
-  return {
-    settings: structuredClone(DEFAULT_SETTINGS),
-    logs: [],
-    sessions: [],
-    reviews: [],
-    milestones: PRODUCT_MILESTONES.map((name, i) => ({
-      id: i + 1,
-      name,
-      completed: false,
-    })),
-    videos: Array.from({ length: 70 }, (_, i) => ({
-      id: i + 1,
-      number: i < 60 ? i + 1 : i - 59,
-      category: i < 60 ? "EPS" : "Science Education",
-      title: `Lesson ${i + 1}`,
-      completedDate: null,
-      notes: "",
-    })),
-  };
-}
+import { fixture } from "./fixture";
+
 test("default and partial customized settings validate", () => {
   assert.equal(settingsSchema.safeParse(DEFAULT_SETTINGS).success, true);
   assert.equal(
@@ -110,12 +90,12 @@ test("challenge day opens at Morocco midnight", () => {
   assert.equal(dateInTimeZone(instant, "Africa/Casablanca"), "2026-09-13");
   assert.equal(dateInTimeZone(instant, "UTC"), "2026-09-12");
 });
-test("inactive, weekly, flexible, and bonus habits never reduce daily minimum score", () => {
+test("inactive, weekly, and bonus habits never reduce daily minimum score", () => {
   const s = fixture();
   assert.equal(scoreDay(s, "2026-09-12").total, 0);
   assert.equal(scoreDay(s, "2026-09-13").total, 5);
-  assert.equal(scoreDay(s, "2026-09-27").total, 7);
-  assert.equal(scoreDay(s, "2026-10-18").total, 7);
+  assert.equal(scoreDay(s, "2026-09-27").total, 8);
+  assert.equal(scoreDay(s, "2026-10-18").total, 8);
   assert.ok(!activeHabits(s, "2026-09-13").some((h) => h.id === "quran"));
   assert.ok(activeHabits(s, "2026-10-18").some((h) => h.id === "accounting"));
 });
@@ -130,8 +110,8 @@ test("Phase 2 minimum day is protected without reaching every target", () => {
       prayers: [true, true, true, true, true],
       istighfar: 1000,
       selfControl: true,
-      bedtime: "23:30",
-      wakeTime: "06:30",
+      bedtime: "01:00",
+      wakeTime: "08:00",
       quran: 1,
       product: 60,
     },
@@ -139,9 +119,9 @@ test("Phase 2 minimum day is protected without reaching every target", () => {
   s.videos[0].completedDate = date;
   const result = scoreDay(s, date);
   assert.equal(result.minimumPct, 100);
-  assert.equal(result.target, 4);
+  assert.equal(result.target, 5);
   assert.equal(result.status, "Good day");
-  assert.equal(habitValue(s, date, "wake"), 0);
+  assert.equal(habitValue(s, date, "wake"), 1);
 });
 test("exceptional work never escalates future goals", () => {
   const s = fixture(),
@@ -246,9 +226,9 @@ for (const count of [0, 1, 28, 35, 60, 69, 70])
       count < 70,
     );
     if (count === 70) {
-      assert.equal(scoreDay(s, "2026-10-18").total, 6);
+      assert.equal(scoreDay(s, "2026-10-18").total, 7);
       assert.equal(stats.status, "Completed");
-      assert.equal(scoreDay(s, "2026-10-17").total, 7);
+      assert.equal(scoreDay(s, "2026-10-17").total, 8);
     }
   });
 for (const type of ["sport", "coursera"] as const)

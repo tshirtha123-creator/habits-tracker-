@@ -28,11 +28,14 @@ import {
 } from "@/lib/dates";
 import {
   activeHabits,
-  achievement,
+  getHabitMatrixState,
+  dailyActivity,
   habitValue,
   ruleFor,
   scoreDay,
 } from "@/lib/scoring";
+import { getHabitRuntimeState } from "@/lib/habit-state";
+import { BonusSummary } from "./bonus-summary";
 import { HABITS } from "@/config/habits";
 import { PHASES } from "@/config/challenge";
 import {
@@ -182,6 +185,7 @@ export function Dashboard() {
         </div>
         <div className="dashboard-secondary">
           <WeekCard />
+          <BonusSummary start={date} title="Extra effort today" hideEmpty />
           <EPSCard />
           <div className="quote-card">
             <Sparkles size={18} />
@@ -448,29 +452,21 @@ export function HabitMatrix() {
                 </th>
                 {Array.from({ length: 60 }, (_, i) => {
                   const d = addDays(start, i),
-                    active = activeHabits(state, d).some((x) => x.id === h.id),
-                    value = habitValue(state, d, h.id),
+                    runtime = getHabitRuntimeState(h, d, state),
+                    value =
+                      runtime.state === "bonus" ||
+                      runtime.state === "active_optional"
+                        ? dailyActivity(state, d, h).value
+                        : habitValue(state, d, h.id),
                     r = ruleFor(state, d, h),
-                    level = achievement(value, r, h.id);
-                  const status = !active
-                    ? "inactive"
-                    : d > today()
-                      ? "future"
-                      : h.frequency === "optional"
-                        ? value
-                          ? "bonus"
-                          : "optional"
-                        : h.frequency === "weekly"
-                          ? "weekly"
-                          : value === 0
-                            ? "empty"
-                            : level;
+                    status = getHabitMatrixState(state, d, h, today());
+                  const label = status.replaceAll("_", " ");
                   return (
                     <td key={i}>
                       <button
                         className={`matrix-cell ${status}`}
-                        aria-label={`${h.name}, Day ${i + 1}, ${formatDate(d)}: ${!active ? "Inactive" : d > today() ? "Not started" : h.frequency === "weekly" ? "Weekly progress" : status}`}
-                        title={`${h.name} · ${formatDate(d)} · ${!active ? "Inactive" : d > today() ? "Not started" : h.frequency === "weekly" ? `${value}/${r.target} sessions this week` : h.frequency === "optional" ? (value ? `${value} minutes` : "Optional") : `${value} / ${r.target} ${h.unit}`}`}
+                        aria-label={`${h.name}, Day ${i + 1}, ${formatDate(d)}: ${label}`}
+                        title={`${h.name} · ${formatDate(d)} · ${label} · ${runtime.label} · ${value} ${h.unit}${runtime.state === "active_required" ? ` / ${r.target} target` : ""}`}
                         onClick={() => {
                           setDate(d);
                           router.push("/today");
@@ -478,7 +474,9 @@ export function HabitMatrix() {
                       >
                         {status === "target" ||
                         status === "exceeded" ||
-                        status === "bonus" ? (
+                        status === "bonus_completed" ||
+                        status === "optional_completed" ||
+                        status === "completed_program" ? (
                           <Check size={10} strokeWidth={3} />
                         ) : status === "minimum" ? (
                           "•"
@@ -494,12 +492,26 @@ export function HabitMatrix() {
                   );
                 })}
                 <td className="matrix-rate">
-                  {h.frequency === "daily"
+                  {h.frequency === "daily" &&
+                  ["active_required", "completed"].includes(
+                    getHabitRuntimeState(
+                      h,
+                      today() < end ? today() : end,
+                      state,
+                    ).state,
+                  )
                     ? `${habitConsistency(state, h.id, today())}%`
                     : "—"}
                 </td>
                 <td className="matrix-streak">
-                  {h.frequency === "daily"
+                  {h.frequency === "daily" &&
+                  ["active_required", "completed"].includes(
+                    getHabitRuntimeState(
+                      h,
+                      today() < end ? today() : end,
+                      state,
+                    ).state,
+                  )
                     ? streak(state, h.id, today()).current
                     : "—"}
                 </td>
@@ -529,6 +541,26 @@ export function HabitMatrix() {
           <i className="legend-square inactive" />
           Inactive / future
         </span>
+        <span>
+          <i className="legend-square bonus_empty" />
+          Bonus available
+        </span>
+        <span>
+          <i className="legend-square bonus_completed" />
+          Bonus recorded
+        </span>
+        <span>
+          <i className="legend-square optional_completed" />
+          Optional recorded
+        </span>
+        <span>
+          <i className="legend-square required_missed" />
+          Required missed
+        </span>
+        <span>
+          <i className="legend-square completed_program" />
+          Program completed
+        </span>
         <small>
           Click any day to view or log · Weekly goals use weekly totals
         </small>
@@ -538,7 +570,11 @@ export function HabitMatrix() {
 }
 export function StreakCard() {
   const { state } = useTracker();
-  const habits = HABITS.filter((h) => h.frequency === "daily" && !h.flexible)
+  const habits = HABITS.filter(
+    (h) =>
+      h.frequency === "daily" &&
+      getHabitRuntimeState(h, today(), state).officialStreakActive,
+  )
     .map((h) => ({ ...h, ...streak(state, h.id, today()) }))
     .sort((a, b) => b.current - a.current)
     .slice(0, 5);
@@ -571,7 +607,6 @@ export function TopHabits() {
   const habits = HABITS.filter(
     (h) =>
       h.frequency === "daily" &&
-      !h.flexible &&
       h.start <= Math.max(1, challengeDay(today(), state.settings.startDate)),
   )
     .map((h) => ({ ...h, rate: habitConsistency(state, h.id, today()) }))

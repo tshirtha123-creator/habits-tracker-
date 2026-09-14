@@ -2,19 +2,20 @@
 import { ShieldCheck, Trash2 } from "lucide-react";
 import { useTracker } from "../provider";
 import { challengeDay, formatDate, phaseForDay, today } from "@/lib/dates";
-import { dayData, scoreDay } from "@/lib/scoring";
-import { HabitsList, InactivePreview } from "../habits";
+import { activeHabits, dayData, scoreDay } from "@/lib/scoring";
+import { HabitsList, BonusHabits } from "../habits";
 import { Panel, Ring } from "../primitives";
 import { Button } from "../ui/button";
+import { BonusSummary } from "../bonus-summary";
 import { EPSCard } from "../dashboard";
 import { AutoText } from "./shared";
-import { WeeklyActivities, SessionButton } from "./activities";
+import { WeeklyActivities } from "./activities";
 
 export function TodayView() {
   const { state, date, patchDay, save } = useTracker();
   const score = scoreDay(state, date),
     data = dayData(state, date),
-    phase3 = challengeDay(date, state.settings.startDate) >= 36;
+    hasWeekly = activeHabits(state, date).some((h) => h.frequency === "weekly");
   return (
     <div className="content-grid">
       <div className="stack">
@@ -22,34 +23,32 @@ export function TodayView() {
           title="Your daily check-in"
           kicker={`DAY ${challengeDay(date, state.settings.startDate)} · ${phaseForDay(challengeDay(date, state.settings.startDate))?.name.toUpperCase()}`}
         >
+          <p className="eyebrow">TODAY’S CORE HABITS</p>
           <HabitsList />
         </Panel>
-        {phase3 && (
-          <>
-            <WeeklyActivities />
-            <Panel
-              title="Productive work & bonus learning"
-              kicker="AFTER YOUR FOUNDATION"
-            >
-              <div className="weekly-activities">
-                <div>
-                  <h3>Web projects</h3>
-                  <p className="panel-note">
-                    A suggested 2–3 hours when possible. No hard daily minimum.
-                  </p>
-                  <SessionButton type="web" />
-                </div>
-                <div>
-                  <h3>Accounting · Optional</h3>
-                  <p className="panel-note">
-                    Only when you have room. Never reduces your daily score.
-                  </p>
-                  <SessionButton type="accounting" />
-                </div>
-              </div>
-            </Panel>
-          </>
-        )}
+        <Panel
+          title="Core progress"
+          kicker="TODAY'S REQUIRED HABITS"
+          className="core-completion"
+        >
+          <strong>
+            {score.minimumPct}% minimum · {score.targetPct}% target
+          </strong>
+          <p>
+            {score.minimum} / {score.total} required minimums achieved
+          </p>
+          {score.total > 0 && score.minimum === score.total && (
+            <div className="score-message">
+              <ShieldCheck size={19} />
+              <strong>Foundation protected.</strong>
+              <p>
+                Core goals complete. You can stop here or add some bonus work.
+              </p>
+            </div>
+          )}
+        </Panel>
+        {hasWeekly && <WeeklyActivities />}
+        <BonusHabits />
         <Panel title="A note to yourself" kicker="DAILY REFLECTION">
           <AutoText
             key={date}
@@ -82,7 +81,7 @@ export function TodayView() {
         </Panel>
       </div>
       <div className="stack">
-        <Panel title="Showing up counts." kicker="YOUR DAILY SCORE">
+        <Panel title="Showing up counts." kicker="YOUR CORE DAILY SCORE">
           <div className="score-rings">
             <div>
               <Ring value={score.minimumPct} size={116} />
@@ -109,7 +108,7 @@ export function TodayView() {
           </div>
         </Panel>
         <EPSCard />
-        {!phase3 && <InactivePreview />}
+        <BonusSummary start={date} title="Extra effort today" />
       </div>
     </div>
   );

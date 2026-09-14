@@ -157,7 +157,12 @@ assert.equal(
   "Showed up",
 );
 await send({ type: "day", date: addDays(date, 1), patch: { quran: 2 } }, 400);
-await send({ type: "day", date: "2026-08-03", patch: { quran: 2 } }, 400);
+await send({ type: "day", date: "2026-08-03", patch: { quran: 2 } });
+const early = await state();
+assert.equal(early.logs.find((l) => l.date === "2026-08-03")?.data.quran, 2);
+assert.equal(scoreDay(early, "2026-08-03").total, 5);
+assert.equal(scoreDay(early, "2026-08-03").minimumPct, 0);
+await send({ type: "deleteDay", date: "2026-08-03" });
 await send({ type: "day", date, patch: { istighfar: -1 } }, 400);
 await send({ type: "deleteDay", date });
 saved = await state();

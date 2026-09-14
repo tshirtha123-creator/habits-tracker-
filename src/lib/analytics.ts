@@ -1,7 +1,13 @@
 import { HABITS } from "@/config/habits";
 import { addDays, challengeDay, datesBetween, sleepHours } from "./dates";
-import { activeHabits, habitValue, ruleFor, scoreDay } from "./scoring";
+import {
+  habitValue,
+  ruleFor,
+  scoreDay,
+  getBonusActivitySummary,
+} from "./scoring";
 import type { AppState, HabitId } from "./types";
+import { getHabitRuntimeState } from "./habit-state";
 export const average = (numbers: number[]) =>
   numbers.length ? numbers.reduce((a, b) => a + b, 0) / numbers.length : 0;
 export function aggregate(state: AppState, start: string, end: string) {
@@ -20,6 +26,7 @@ export function aggregate(state: AppState, start: string, end: string) {
     (s) => s.date >= start && s.date <= end,
   );
   return {
+    bonus: getBonusActivitySummary(state, start, end),
     minimum: Math.round(average(scores.map((s) => s.minimumPct))),
     target: Math.round(average(scores.map((s) => s.targetPct))),
     minimumDays: scores.filter((s) => s.total > 0 && s.minimum === s.total)
@@ -46,6 +53,9 @@ export function aggregate(state: AppState, start: string, end: string) {
       .filter((s) => s.type === "web")
       .reduce((s, l) => s + l.minutes, 0),
     accounting: sessions.filter((s) => s.type === "accounting").length,
+    accountingMinutes: sessions
+      .filter((s) => s.type === "accounting")
+      .reduce((sum, s) => sum + s.minutes, 0),
   };
 }
 export function streak(state: AppState, id: HabitId, asOf: string) {
@@ -61,7 +71,7 @@ export function streak(state: AppState, id: HabitId, asOf: string) {
     addDays(state.settings.startDate, h.start - 1),
     end,
   )) {
-    if (!activeHabits(state, date).some((x) => x.id === id)) continue;
+    if (!getHabitRuntimeState(h, date, state).officialStreakActive) continue;
     const met = habitValue(state, date, id) >= ruleFor(state, date, h).minimum;
     if (met) {
       running++;
@@ -75,8 +85,8 @@ export function streak(state: AppState, id: HabitId, asOf: string) {
 }
 export function habitConsistency(state: AppState, id: HabitId, end: string) {
   const h = HABITS.find((h) => h.id === id)!;
-  const dates = datesBetween(state.settings.startDate, end).filter((d) =>
-    activeHabits(state, d).some((x) => x.id === id),
+  const dates = datesBetween(state.settings.startDate, end).filter(
+    (d) => getHabitRuntimeState(h, d, state).officialStreakActive,
   );
   return dates.length
     ? Math.round(
