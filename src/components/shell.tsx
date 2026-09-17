@@ -11,6 +11,7 @@ import {
   ChevronRight,
   ChevronsUpDown,
   Code2,
+  Copy as CopyIcon,
   Compass,
   Download,
   Flag,
@@ -30,27 +31,36 @@ import { useTracker } from "./provider";
 import { addDays, challengeStatus, formatDate, today } from "@/lib/dates";
 import { Button } from "./ui/button";
 import { Progress } from "./primitives";
+import { useGrowth } from "./growth/provider";
 const links = [
   ["/", "Overview", LayoutDashboard],
   ["/today", "Daily check-in", CheckSquare],
-  ["/calendar", "60-day calendar", CalendarDays],
+  ["/calendar", "Calendar", CalendarDays],
+  ["/programs", "Programs", Flag],
+  ["/goals", "Goals", Compass],
+  ["/projects", "Projects", Code2],
+  ["/analytics", "Analytics", BarChart3],
+  ["/reviews", "Reviews", Compass],
+  ["/history", "History", CalendarDays],
+  ["/manage", "Activity library", Layers],
+  ["/life-areas", "Life areas", Compass],
+  ["/templates", "Templates", CopyIcon],
+  ["/challenge", "Original challenge", Flag],
   ["/eps", "EPS preparation", GraduationCap],
   ["/product", "Digital product", Layers],
-  ["/projects", "Projects & activities", Code2],
-  ["/analytics", "Analytics", BarChart3],
   ["/phases", "The three phases", Flag],
-  ["/reviews", "Weekly reviews", Compass],
   ["/settings", "Settings", Settings],
 ] as const;
 export function Shell({ children }: { children: React.ReactNode }) {
   const { state, date, setDate, saving, notice, error } = useTracker();
+  const { now, data: growth, busy } = useGrowth();
   const pathname = usePathname(),
     router = useRouter();
   const [mobile, setMobile] = useState(false),
     [notifications, setNotifications] = useState(false);
   const challenge = challengeStatus(today(), state.settings.startDate);
   const phase = challenge.phase;
-  const selected = challengeStatus(date, state.settings.startDate);
+
   return (
     <div className="app-shell">
       <aside className={`sidebar ${mobile ? "open" : ""}`}>
@@ -58,7 +68,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <span className="brand-symbol">
             s<span>·</span>
           </span>
-          sixty<span className="brand-dot">/</span>
+          growth<span className="brand-dot">/</span>
         </Link>
         <div className="workspace">
           <div className="workspace-avatar">P</div>
@@ -140,7 +150,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="topbar-actions">
             <span className="save-state" aria-live="polite">
-              {saving ? (
+              {saving || busy ? (
                 <>
                   <LoaderCircle size={13} className="spin" />
                   Saving…
@@ -187,7 +197,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <div>
               <div className="eyebrow page-eyebrow">
                 <span className="live-dot" />
-                60-DAY PERSONAL TRANSFORMATION
+                PERSONAL GROWTH OS
               </div>
               <h1>
                 {pathname === "/"
@@ -212,7 +222,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </h1>
               <p>
                 {pathname === "/"
-                  ? "Build the foundation. Trust the process. Make these 60 days count."
+                  ? "Build the foundation. Trust the process. Make room for your next chapter."
                   : pathname === "/today"
                     ? "Protect your minimums. Everything beyond them is a bonus."
                     : "Intentional progress, at a sustainable pace."}
@@ -236,7 +246,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                     }}
                   >
                     <Download size={15} />
-                    Export
+                    Challenge backup
                   </Button>
                   <Button onClick={() => router.push("/today")}>
                     <CheckSquare size={16} />
@@ -259,114 +269,117 @@ export function Shell({ children }: { children: React.ReactNode }) {
                     aria-label="Selected date"
                     value={date}
                     min={state.settings.startDate}
-                    max={addDays(state.settings.startDate, 59)}
+
                     onChange={(e) => {
                       if (
                         e.target.value >= state.settings.startDate &&
-                        e.target.value <= addDays(state.settings.startDate, 59)
+                        e.target.value <= "9999-12-31"
                       )
                         setDate(e.target.value);
                     }}
                   />
                   <button
                     className="icon-button"
-                    disabled={date >= addDays(state.settings.startDate, 59)}
+
                     aria-label="Next day"
                     onClick={() => setDate(addDays(date, 1))}
                   >
                     <ChevronRight size={17} />
                   </button>
-                  <button
-                    className="text-link"
-                    onClick={() =>
-                      setDate(
-                        today() < state.settings.startDate
-                          ? state.settings.startDate
-                          : today() > challenge.end
-                            ? challenge.end
-                            : today(),
-                      )
-                    }
-                  >
+                  <button className="text-link" onClick={() => setDate(now)}>
                     Today
                   </button>
                 </div>
               )}
             </div>
           </div>
+          {growth.preferences.dateFormat === "local" && pathname !== "/" && (
+            <p className="small-muted">
+              {formatDate(date, {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
+            </p>
+          )}
           {error && (
             <div className="error-banner" role="alert">
               {error}
             </div>
           )}
-          <section className="challenge-banner">
-            <div className="challenge-marker">
-              <Flag size={21} />
-            </div>
-            <div className="challenge-title">
-              <strong>
-                {challenge.status === "upcoming"
-                  ? addDays(today(), 1) === state.settings.startDate
-                    ? "Your journey starts tomorrow"
-                    : "Your next chapter is on the horizon"
-                  : challenge.status === "completed"
-                    ? "60 days. A new foundation."
-                    : `Day ${String(challenge.day).padStart(2, "0")} of your next chapter`}
-              </strong>
-              <span>
-                {formatDate(state.settings.startDate)} —{" "}
-                {formatDate(challenge.end, {
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                })}
-                <i />
-                60 days of intentional progress
-              </span>
-            </div>
-            <div className="challenge-phase">
-              <span
-                className="badge"
-                style={{ color: phase?.color ?? "#35d3a0" }}
-              >
-                <span />
-                PHASE {phase?.id ??
-                  (challenge.status === "completed" ? 3 : 1)}{" "}
-                ·{" "}
-                {phase?.name.toUpperCase() ??
-                  (challenge.status === "completed"
-                    ? "PERFORMANCE"
-                    : "FOUNDATION")}
-              </span>
-              <small>
-                {challenge.status === "upcoming"
-                  ? `Starts ${formatDate(state.settings.startDate)}`
-                  : challenge.status === "completed"
-                    ? "Challenge completed"
-                    : `${challenge.remaining} days remaining`}
-              </small>
-            </div>
-            <div className="challenge-timeline">
-              <div>
-                <span>Challenge timeline</span>
+          {(pathname.startsWith("/challenge") ||
+            ["/eps", "/product", "/phases", "/activities"].includes(
+              pathname,
+            )) && (
+            <section className="challenge-banner">
+              <div className="challenge-marker">
+                <Flag size={21} />
+              </div>
+              <div className="challenge-title">
                 <strong>
-                  {Math.max(0, Math.min(60, challenge.day))}
-                  <small> / 60 days</small>
+                  {challenge.status === "upcoming"
+                    ? addDays(today(), 1) === state.settings.startDate
+                      ? "Your journey starts tomorrow"
+                      : "Your next chapter is on the horizon"
+                    : challenge.status === "completed"
+                      ? "60 days. A new foundation."
+                      : `Day ${String(challenge.day).padStart(2, "0")} of your next chapter`}
                 </strong>
+                <span>
+                  {formatDate(state.settings.startDate)} —{" "}
+                  {formatDate(challenge.end, {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
+                  <i />
+                  60 days of intentional progress
+                </span>
               </div>
-              <Progress value={(challenge.elapsed / 60) * 100} />
-              <div className="phase-segments">
-                <span>FOUNDATION</span>
-                <span>BUILD</span>
-                <span>PERFORMANCE</span>
+              <div className="challenge-phase">
+                <span
+                  className="badge"
+                  style={{ color: phase?.color ?? "#35d3a0" }}
+                >
+                  <span />
+                  PHASE{" "}
+                  {phase?.id ??
+                    (challenge.status === "completed" ? 3 : 1)} ·{" "}
+                  {phase?.name.toUpperCase() ??
+                    (challenge.status === "completed"
+                      ? "PERFORMANCE"
+                      : "FOUNDATION")}
+                </span>
+                <small>
+                  {challenge.status === "upcoming"
+                    ? `Starts ${formatDate(state.settings.startDate)}`
+                    : challenge.status === "completed"
+                      ? "Challenge completed"
+                      : `${challenge.remaining} days remaining`}
+                </small>
               </div>
-            </div>
-          </section>
+              <div className="challenge-timeline">
+                <div>
+                  <span>Challenge timeline</span>
+                  <strong>
+                    {Math.max(0, Math.min(60, challenge.day))}
+                    <small> / 60 days</small>
+                  </strong>
+                </div>
+                <Progress value={(challenge.elapsed / 60) * 100} />
+                <div className="phase-segments">
+                  <span>FOUNDATION</span>
+                  <span>BUILD</span>
+                  <span>PERFORMANCE</span>
+                </div>
+              </div>
+            </section>
+          )}
           {date > today() && pathname !== "/" && (
             <div className="preview-banner">
               <CalendarDays size={15} />
-              Previewing Day {selected.day} · {formatDate(date)}. Tracking opens
-              on this date.
+              Previewing date · {formatDate(date)}. Tracking opens on this date.
             </div>
           )}
           {state.settings.reminders && challenge.status === "active" && (
@@ -389,7 +402,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       <nav className="bottom-nav">
-        {[links[1], links[0], links[2], links[6]].map(([href, label, Icon]) => (
+        {[
+          links.find((l) => l[0] === "/today")!,
+          links.find((l) => l[0] === "/programs")!,
+          links.find((l) => l[0] === "/analytics")!,
+          links.find((l) => l[0] === "/manage")!,
+        ].map(([href, label, Icon]) => (
           <Link
             className={pathname === href ? "active" : ""}
             href={href}
@@ -399,7 +417,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <span>
               {label === "Daily check-in"
                 ? "Today"
-                : label === "60-day calendar"
+                : String(label) === "Calendar"
                   ? "Calendar"
                   : label}
             </span>

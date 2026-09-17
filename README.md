@@ -1,6 +1,6 @@
-# sixty / Your next chapter
+# Personal Growth OS / Your next chapter
 
-A private, responsive 60-day discipline dashboard built with Next.js 16 App Router, React, TypeScript, Tailwind CSS 4, shadcn-style Radix components, Recharts, Lucide, Zod, and Neon PostgreSQL.
+A private, responsive lifetime activity, program, goal, project, and review system. The original 60-day discipline dashboard remains available as Program #1.
 
 The exact challenge runs **September 13–November 11, 2026**. Foundation covers days 1–14, Build days 15–35, and Performance days 36–60. All initial progress is zero.
 
@@ -11,6 +11,7 @@ Requires Node.js 20.9 or later.
 ```powershell
 npm install
 npm run db:setup
+npm run db:growth
 npm run dev
 ```
 
@@ -22,6 +23,8 @@ For a production build:
 npm run build
 npm start
 ```
+
+The growth migration is additive and idempotent. It records pre/post counts and SHA-256 hashes for every original table and rolls back if any original row changes. Run `npm run db:verify-growth` at any time to compare the live original tables against the migration baseline.
 
 The local scripts bind to loopback. For hosting, use the platform's normal Next.js runtime or `next start --hostname 0.0.0.0`, with the same environment variables. Production requires `APP_PASSWORD`; no anonymous production access is enabled. Use HTTPS when hosting.
 
@@ -39,6 +42,12 @@ Copy `.env.example` to `.env.local` for a fresh installation:
 Environment files are gitignored. No database credentials are passed to the browser. This is a single-owner application; it uses a personal password rather than Supabase Auth because the supplied database is Neon.
 
 ## Implemented
+
+- Configurable Activity Library with free-text names, life areas, 12 generic tracking formats, schedules, thresholds, quick-add buttons, archive/restore, duplication, history, and reusable templates.
+- Effective-dated, append-only activity rules. Entries capture their rule snapshot, so future changes never recalculate older days.
+- Lifetime Today, calendar, paginated history, period analytics, goal pace/projections, project milestones/tasks/work sessions, and weekly/monthly/program reviews.
+- Program builder with optional phases, reusable activities, program-specific rules, goals, projects, completion/archiving, and a clean continuation after Day 60.
+- Owner-scoped tables with forced PostgreSQL RLS and a restricted runtime role. The browser receives no database credentials.
 
 - Overview with honest empty states, five progress rings, weighted momentum, weekly bars, progress chart, EPS mission card, streaks, rankings, milestones, and a horizontally scrollable 60-day matrix.
 - Daily check-in with individual prayers, counters, overnight sleep duration, discreet self-control logging, EPS completion, Quran pages, and digital product minutes.
@@ -129,6 +138,7 @@ and `npx playwright test --config playwright.bonus.config.ts` in another termina
 The suite checks the fixture start date before writes; its dates must be in the past.
 Screenshots are saved under `artifacts/bonus-*`.
 
-No schema migration is required. New configuration properties extend the existing
-habit definitions, and early logs use the existing daily/session tables. Running
-`npm run db:setup` safely refreshes stored habit definitions without resetting logs.
+The lifetime upgrade uses `database/migrations/001_growth.sql`. Existing challenge
+tables stay authoritative and unchanged; a read adapter exposes them through the
+new activity, goal, project, calendar, analytics, and history views. See
+`docs/growth-migration.md` and the verification JSON under `artifacts/`.

@@ -10,7 +10,7 @@ import {
 import type { AppState, DayData } from "@/lib/types";
 import { emptyDay } from "@/lib/scoring";
 import { HABITS } from "@/config/habits";
-import { addDays, today } from "@/lib/dates";
+import { today } from "@/lib/dates";
 import { ArrowRight, LoaderCircle, ShieldCheck, RefreshCw } from "lucide-react";
 import { Button } from "./ui/button";
 type Store = {
@@ -56,25 +56,10 @@ export function TrackerProvider({ children }: { children: React.ReactNode }) {
       setState(body);
       setAuth(false);
       setError("");
-      const end = addDays(body.settings.startDate, 59);
       if (!initialized.current) {
         const now = today();
-        setDate(
-          now < body.settings.startDate
-            ? body.settings.startDate
-            : now > end
-              ? end
-              : now,
-        );
+        setDate(now);
         initialized.current = true;
-      } else {
-        setDate((selected) =>
-          selected < body.settings.startDate
-            ? body.settings.startDate
-            : selected > end
-              ? end
-              : selected,
-        );
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Connection failed");
@@ -148,14 +133,6 @@ export function TrackerProvider({ children }: { children: React.ReactNode }) {
                   const body = await response.json();
                   if (revision.current === requestRevision) {
                     setState(body);
-                    const end = addDays(body.settings.startDate, 59);
-                    setDate((selected) =>
-                      selected < body.settings.startDate
-                        ? body.settings.startDate
-                        : selected > end
-                          ? end
-                          : selected,
-                    );
                   }
                 } else if (response.status === 401) setAuth(true);
               } catch {

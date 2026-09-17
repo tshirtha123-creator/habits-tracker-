@@ -1,5 +1,238 @@
 @import "tailwindcss";
 
+.growth-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.growth-toolbar h2 {
+  font-size: 24px;
+  margin: 6px 0;
+}
+.growth-toolbar > input {
+  max-width: 340px;
+}
+.growth-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.growth-cards .panel {
+  min-width: 0;
+}
+.growth-cards p {
+  margin: 12px 0;
+  line-height: 1.7;
+}
+.growth-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 16px 0;
+}
+.growth-fields label,
+.growth-editor form > label,
+.growth-entry label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.growth-fields label:has(input[type="checkbox"]),
+.growth-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.growth-fields small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.growth-fields .wide {
+  grid-column: 1/-1;
+}
+.growth-fields input,
+.growth-fields select,
+.growth-fields textarea,
+.growth-editor select,
+.growth-entry input,
+.growth-entry textarea {
+  width: 100%;
+  min-width: 0;
+}
+.growth-fields input[type="checkbox"],
+.growth-check input,
+.growth-checklist input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--green);
+}
+.growth-fields input[type="color"] {
+  height: 40px;
+}
+.growth-editor {
+  border-color: #35d3a055;
+}
+.growth-editor textarea {
+  min-height: 90px;
+}
+.growth-subheading {
+  margin: 24px 0 12px;
+  font-size: 14px;
+}
+.growth-advanced {
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.growth-advanced summary,
+.growth-entry summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+}
+.growth-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.growth-value {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 16px 0;
+}
+.growth-value strong {
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+.growth-day-group > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.growth-day-group > summary .section-title {
+  margin: 0;
+  padding: 12px 0;
+}
+.growth-day-group > summary .section-title:after {
+  content: "⌄";
+  color: var(--muted);
+}
+.growth-legacy .habit-row {
+  border-bottom: 0;
+}
+.growth-value span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.growth-entry {
+  margin-top: 18px;
+}
+.growth-entry fieldset {
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+  min-width: 0;
+}
+.growth-entry input[type="number"],
+.growth-entry input[type="time"] {
+  max-width: 220px;
+}
+.growth-checklist {
+  display: grid;
+  gap: 10px;
+}
+.growth-checklist label,
+.growth-check {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  align-items: center;
+  margin: 8px 0;
+  font-size: 13px;
+}
+.growth-list-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+  padding: 14px 0;
+  font-size: 12px;
+}
+.growth-list-row small {
+  color: var(--muted);
+}
+.growth-list-row span {
+  overflow-wrap: anywhere;
+}
+.growth-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.growth-calendar button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  cursor: pointer;
+}
+.growth-calendar button.selected {
+  border-color: var(--green);
+}
+.growth-calendar small {
+  color: var(--muted);
+  font-size: 10px;
+}
+.growth-saving {
+  position: fixed;
+  bottom: 25px;
+  right: 25px;
+  z-index: 100;
+  padding: 10px 20px;
+  border-radius: 20px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+@media (max-width: 1000px) {
+  .growth-cards {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .growth-fields {
+    grid-template-columns: 1fr;
+  }
+  .growth-calendar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .growth-toolbar {
+    align-items: flex-start;
+  }
+  .growth-toolbar h2 {
+    font-size: 21px;
+  }
+  .growth-saving {
+    bottom: 90px;
+  }
+}
+
 :root {
   --bg: #09111c;
   --sidebar: #0b141f;
@@ -261,6 +494,9 @@ svg {
   display: flex;
   flex-direction: column;
   gap: 3px;
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
 }
 .sidebar nav a {
   display: flex;
@@ -297,7 +533,8 @@ svg {
 }
 .sidebar-bottom {
   margin-top: auto;
-  padding-top: 30px;
+  padding-top: 16px;
+  flex-shrink: 0;
 }
 .intention {
   border: 1px solid var(--border);

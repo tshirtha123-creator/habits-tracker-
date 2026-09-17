@@ -1,0 +1,96 @@
+{
+  "checkedAt": "2026-09-17T12:42:36.671Z",
+  "schema": "growth_test_20260917",
+  "before": {
+    "challenges": {
+      "count": 1,
+      "sha256": "b3106f0da549c46653fe96f0c6d4fc24a3b053d0e49002bb3c153b16c5cdf8ce"
+    },
+    "phases": {
+      "count": 3,
+      "sha256": "293c443e597dcec6c5f44ef7af80ce3005db88178d8fc73e72a65cab0395afbf"
+    },
+    "habits": {
+      "count": 12,
+      "sha256": "0427a7576c1e490ae641acb0b2705da0e17aa5e3759985e9be8ed722403cf2c9"
+    },
+    "daily_logs": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "eps_videos": {
+      "count": 70,
+      "sha256": "72b2b909c00246bfa9d17a1c773bb27b9176042c95986302b17a655cd6b3d65b"
+    },
+    "sessions": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "product_milestones": {
+      "count": 8,
+      "sha256": "1358fce8eb67e3c966df8eb9256b3561543144df40c25bbae6ea7e709228fdf4"
+    },
+    "weekly_reviews": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "after": {
+    "challenges": {
+      "count": 1,
+      "sha256": "b3106f0da549c46653fe96f0c6d4fc24a3b053d0e49002bb3c153b16c5cdf8ce"
+    },
+    "phases": {
+      "count": 3,
+      "sha256": "293c443e597dcec6c5f44ef7af80ce3005db88178d8fc73e72a65cab0395afbf"
+    },
+    "habits": {
+      "count": 12,
+      "sha256": "0427a7576c1e490ae641acb0b2705da0e17aa5e3759985e9be8ed722403cf2c9"
+    },
+    "daily_logs": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "eps_videos": {
+      "count": 70,
+      "sha256": "72b2b909c00246bfa9d17a1c773bb27b9176042c95986302b17a655cd6b3d65b"
+    },
+    "sessions": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "product_milestones": {
+      "count": 8,
+      "sha256": "1358fce8eb67e3c966df8eb9256b3561543144df40c25bbae6ea7e709228fdf4"
+    },
+    "weekly_reviews": {
+      "count": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "unchanged": true,
+  "historicalDates": [],
+  "rls": [
+    {
+      "tablename": "programs",
+      "rowsecurity": true
+    },
+    {
+      "tablename": "projects",
+      "rowsecurity": true
+    },
+    {
+      "tablename": "activities",
+      "rowsecurity": true
+    },
+    {
+      "tablename": "goals",
+      "rowsecurity": true
+    },
+    {
+      "tablename": "activity_entries",
+      "rowsecurity": true
+    }
+  ]
+}

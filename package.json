@@ -10,7 +10,9 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
     "db:setup": "tsx --env-file=.env.local scripts/setup-db.ts",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "db:growth": "tsx --env-file=.env.local scripts/migrate-growth.ts",
+    "db:verify-growth": "tsx --env-file=.env.local scripts/verify-growth.ts"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.0",

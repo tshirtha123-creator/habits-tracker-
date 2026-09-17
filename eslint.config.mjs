@@ -7,6 +7,7 @@ export default defineConfig([
   globalIgnores([
     ".next/**",
     ".next-integration/**",
+    ".next-growth-test/**",
     "next-env.d.ts",
     "playwright-report/**",
     "test-results/**",
