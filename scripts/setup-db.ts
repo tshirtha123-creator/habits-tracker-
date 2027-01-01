@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import pg from "pg";
+import { databaseSchema } from "../src/lib/database-config";
 import {
   DEFAULT_SETTINGS,
   PHASES,
@@ -10,9 +11,7 @@ if (!process.env.DATABASE_URL)
   throw new Error("Set DATABASE_URL in .env.local first.");
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const client = await pool.connect();
-const schema = process.env.DATABASE_SCHEMA || "sixty";
-if (!/^[a-z][a-z0-9_]*$/.test(schema))
-  throw new Error("Invalid database schema");
+const schema = databaseSchema();
 const seedSettings = {
   ...DEFAULT_SETTINGS,
   ...(schema !== "sixty" && process.env.TEST_START_DATE

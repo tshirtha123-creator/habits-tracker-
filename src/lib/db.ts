@@ -1,10 +1,9 @@
 import "server-only";
 import { Pool, types } from "pg";
+import { databaseSchema } from "./database-config";
 import type { AppState } from "./types";
 types.setTypeParser(1082, (value) => value);
-export const DB_SCHEMA = process.env.DATABASE_SCHEMA || "sixty";
-if (!/^[a-z][a-z0-9_]*$/.test(DB_SCHEMA))
-  throw new Error("Invalid database schema");
+export const DB_SCHEMA = databaseSchema();
 const globalDb = globalThis as unknown as { pool?: Pool };
 export function db() {
   if (!process.env.DATABASE_URL)

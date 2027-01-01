@@ -13,3 +13,7 @@ The setup creates the challenge schema and seeds its activity definitions and pr
 ## Hostinger build
 
 Use the repository build command `npm run build`. It invokes Webpack for production builds so the CSS pipeline can run on hosts that restrict Turbopack's loopback worker connections.
+
+## Hostinger database
+
+Set DATABASE_URL to the Neon connection string for the intended tracker. Leave DATABASE_SCHEMA unset to use sixty_restored, or set it explicitly to the schema containing your Challenge data. Apply npm run db:setup once for an empty database using the same environment. Set APP_PASSWORD and SESSION_SECRET through Hostinger's environment settings.
