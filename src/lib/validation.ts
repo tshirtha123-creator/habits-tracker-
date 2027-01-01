@@ -13,6 +13,9 @@ export const dayPatch = z
   .object({
     prayers: z.array(z.boolean()).length(5).optional(),
     istighfar: z.number().int().min(0).max(1000000).optional(),
+    spanish: z.boolean().optional(),
+    english: z.boolean().optional(),
+    dataScience: z.boolean().optional(),
     selfControl: z.boolean().nullable().optional(),
     bedtime: time.optional(),
     wakeTime: time.optional(),
@@ -45,6 +48,9 @@ export const settingsSchema = z.object({
         "prayer",
         "istighfar",
         "selfControl",
+        "spanish",
+        "english",
+        "dataScience",
         "sleep",
         "eps",
         "quran",
@@ -65,7 +71,7 @@ export const settingsSchema = z.object({
           (r.prayer.minimum === 5 &&
             r.prayer.target === 5 &&
             r.prayer.maximum === 5)),
-      "Prayer and EPS requirements are fixed",
+      "Prayer requirements are fixed",
     ),
 });
 export const sessionSchema = z.object({

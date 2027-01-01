@@ -26,7 +26,7 @@ export async function ownerTransaction<T>(fn: (c: PoolClient) => Promise<T>) {
   const c = await db().connect();
   try {
     await c.query("BEGIN");
-    await c.query("SET LOCAL ROLE sixty_growth_runtime");
+    await c.query("SET LOCAL ROLE sixty_restored_runtime");
     await c.query("SELECT set_config('app.owner_id',$1,true)", [OWNER_ID]);
     const result = await fn(c);
     await c.query("COMMIT");

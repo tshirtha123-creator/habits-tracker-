@@ -1,4 +1,7 @@
 "use client";
+import { TOTAL_DAYS } from "@/config/challenge";
+
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -8,7 +11,6 @@ import {
   Check,
   Flame,
   Flag,
-  GraduationCap,
   Lock,
   MoreHorizontal,
   Sparkles,
@@ -16,7 +18,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useTracker } from "./provider";
-import { aggregate, epsStats, habitConsistency, streak } from "@/lib/analytics";
+import { aggregate, habitConsistency, streak } from "@/lib/analytics";
 import {
   addDays,
   challengeDay,
@@ -54,12 +56,12 @@ export function Dashboard() {
   const router = useRouter();
   const now = today(),
     day = challengeDay(now, state.settings.startDate),
-    phase = phaseForDay(Math.max(1, Math.min(60, day)))!;
+    phase = phaseForDay(Math.max(1, Math.min(TOTAL_DAYS, day)))!;
   const score = scoreDay(state, date),
     end =
-      now < addDays(state.settings.startDate, 59)
+      now < addDays(state.settings.startDate, TOTAL_DAYS - 1)
         ? now
-        : addDays(state.settings.startDate, 59),
+        : addDays(state.settings.startDate, TOTAL_DAYS - 1),
     week = weekBounds(now, state.settings.weekStart);
   const overall = aggregate(state, state.settings.startDate, end),
     weekly = aggregate(state, week.start, end < week.end ? end : week.end),
@@ -71,7 +73,7 @@ export function Dashboard() {
     recent = datesBetween(addDays(now, -6), now).filter(
       (d) =>
         d >= state.settings.startDate &&
-        d <= addDays(state.settings.startDate, 59),
+        d <= addDays(state.settings.startDate, TOTAL_DAYS - 1),
     );
   const weight = recent.reduce((a, _, i) => a + i + 1, 0);
   const todayScore = scoreDay(
@@ -112,7 +114,7 @@ export function Dashboard() {
       label: "THE FULL JOURNEY",
       value: overall.minimum,
       color: "#e6b873",
-      detail: `${Math.max(0, Math.min(day, 60))} of 60 days elapsed`,
+      detail: `${Math.max(0, Math.min(day, TOTAL_DAYS))} of ${TOTAL_DAYS} days elapsed`,
       tag: "One day at a time",
     },
     {
@@ -186,7 +188,6 @@ export function Dashboard() {
         <div className="dashboard-secondary">
           <WeekCard />
           <BonusSummary start={date} title="Extra effort today" hideEmpty />
-          <EPSCard />
           <div className="quote-card">
             <Sparkles size={18} />
             <p>
@@ -266,8 +267,8 @@ export function WeekCard() {
     anchor =
       now < state.settings.startDate
         ? state.settings.startDate
-        : now > addDays(state.settings.startDate, 59)
-          ? addDays(state.settings.startDate, 59)
+        : now > addDays(state.settings.startDate, TOTAL_DAYS - 1)
+          ? addDays(state.settings.startDate, TOTAL_DAYS - 1)
           : now;
   const { start, end } = weekBounds(anchor, state.settings.weekStart);
   const stats = aggregate(state, start, now < end ? now : end);
@@ -322,91 +323,51 @@ export function WeekCard() {
     </Panel>
   );
 }
-export function EPSCard() {
-  const { state } = useTracker();
-  const router = useRouter();
-  const eps = epsStats(state, today());
-  return (
-    <Panel
-      className="eps-card"
-      kicker="YOUR MAIN MISSION"
-      title="EPS preparation"
-      action={
-        <span className="icon-tile cyan">
-          <GraduationCap size={20} />
-        </span>
-      }
-    >
-      <div className="eps-big">
-        <strong>
-          {eps.count}
-          <span> / 70</span>
-        </strong>
-        <span className="badge cyan-badge">
-          {eps.status === "Completed"
-            ? "COMPLETED"
-            : `${eps.percentage}% COMPLETE`}
-        </span>
-      </div>
-      <Progress value={eps.percentage} color="#56c6e7" />
-      <div className="eps-categories">
-        <div>
-          <span>
-            <i className="legend-dot cyan-dot" />
-            Main EPS
-          </span>
-          <strong>
-            {eps.main}
-            <small> / 60</small>
-          </strong>
-        </div>
-        <div>
-          <span>
-            <i className="legend-dot purple-dot" />
-            Science Education
-          </span>
-          <strong>
-            {eps.science}
-            <small> / 10</small>
-          </strong>
-        </div>
-      </div>
-      <div className="eps-stats">
-        <Stat label="Study hours" value={`${eps.hours}h`} />
-        <Stat label="Remaining" value={eps.remaining} />
-        <Stat label="Daily target" value="2 videos" />
-      </div>
-      <div className="eps-insight">
-        <Flag size={15} />
-        <span>
-          {eps.count === 70
-            ? "EPS PROGRAM COMPLETED. Make room for what’s next."
-            : `2 videos a day. All 70 by ${formatDate(addDays(state.settings.startDate, 34))}.`}
-        </span>
-      </div>
-      <button className="card-link" onClick={() => router.push("/eps")}>
-        Open EPS tracker
-        <ArrowRight size={15} />
-      </button>
-    </Panel>
-  );
-}
 export function HabitMatrix() {
-  const { state, setDate } = useTracker();
+  const { state, date, setDate } = useTracker();
   const router = useRouter();
   const [start, end] = [
     state.settings.startDate,
-    addDays(state.settings.startDate, 59),
+    addDays(state.settings.startDate, TOTAL_DAYS - 1),
   ];
+  const now = today();
+  const months = Array.from(
+    { length: 12 },
+    (_, i) => "2027-" + String(i + 1).padStart(2, "0") + "-01",
+  );
+  const selected = date >= start && date <= end ? date : now;
+  const [month, chooseMonth] = useState(
+    selected.startsWith("2027-") ? Number(selected.slice(5, 7)) - 1 : 0,
+  );
+  const monthStart = months[month],
+    monthEnd = addDays(months[month + 1] ?? "2028-01-01", -1);
+  const entries = datesBetween(monthStart, monthEnd).map((day) => ({
+    date: day,
+    number: challengeDay(day, start),
+    label: formatDate(day),
+  }));
+  const firstDay = entries[0].number,
+    lastDay = entries[entries.length - 1].number;
+  const phases = PHASES.filter((p) => p.start <= lastDay && p.end >= firstDay);
   return (
     <Panel
       title="Every small action adds up."
-      kicker="YOUR 60-DAY HABIT MATRIX"
+      kicker="2027 HABIT MATRIX"
       className="matrix-panel"
       action={
-        <span className="small-muted">
-          {formatDate(start)} — {formatDate(end)}
-        </span>
+        <label>
+          Matrix month{" "}
+          <select
+            value={month}
+            onChange={(event) => chooseMonth(Number(event.target.value))}
+          >
+            {months.map((day, index) => (
+              <option key={day} value={index}>
+                {formatDate(day, { month: "long" })}
+              </option>
+            ))}
+          </select>
+        </label>
       }
     >
       <div className="matrix-scroll">
@@ -416,10 +377,12 @@ export function HabitMatrix() {
               <th className="sticky-col" rowSpan={2}>
                 DAILY HABITS
               </th>
-              {PHASES.map((p) => (
+              {phases.map((p) => (
                 <th
                   key={p.id}
-                  colSpan={p.end - p.start + 1}
+                  colSpan={
+                    Math.min(p.end, lastDay) - Math.max(p.start, firstDay) + 1
+                  }
                   style={{ color: p.color, background: `${p.color}12` }}
                 >
                   PHASE {p.id} · {p.name.toUpperCase()}
@@ -431,12 +394,12 @@ export function HabitMatrix() {
               </th>
             </tr>
             <tr className="day-row">
-              {Array.from({ length: 60 }, (_, i) => (
+              {entries.map((entry) => (
                 <th
-                  key={i}
-                  className={addDays(start, i) === today() ? "current-day" : ""}
+                  key={entry.date}
+                  className={entry.date === now ? "current-day" : ""}
                 >
-                  {i + 1}
+                  {entry.number}
                 </th>
               ))}
             </tr>
@@ -450,23 +413,22 @@ export function HabitMatrix() {
                   {h.frequency === "weekly" && <small>WK</small>}
                   {h.frequency === "optional" && <small>+</small>}
                 </th>
-                {Array.from({ length: 60 }, (_, i) => {
-                  const d = addDays(start, i),
-                    runtime = getHabitRuntimeState(h, d, state),
+                {entries.map(({ date: d, number, label: dateLabel }) => {
+                  const runtime = getHabitRuntimeState(h, d, state),
                     value =
                       runtime.state === "bonus" ||
                       runtime.state === "active_optional"
                         ? dailyActivity(state, d, h).value
                         : habitValue(state, d, h.id),
                     r = ruleFor(state, d, h),
-                    status = getHabitMatrixState(state, d, h, today());
+                    status = getHabitMatrixState(state, d, h, now);
                   const label = status.replaceAll("_", " ");
                   return (
-                    <td key={i}>
+                    <td key={d}>
                       <button
                         className={`matrix-cell ${status}`}
-                        aria-label={`${h.name}, Day ${i + 1}, ${formatDate(d)}: ${label}`}
-                        title={`${h.name} · ${formatDate(d)} · ${label} · ${runtime.label} · ${value} ${h.unit}${runtime.state === "active_required" ? ` / ${r.target} target` : ""}`}
+                        aria-label={`${h.name}, Day ${number}, ${dateLabel}: ${label}`}
+                        title={`${h.name} · ${dateLabel} · ${label} · ${runtime.label} · ${value} ${h.unit}${runtime.state === "active_required" ? ` / ${r.target} target` : ""}`}
                         onClick={() => {
                           setDate(d);
                           router.push("/today");
@@ -494,25 +456,17 @@ export function HabitMatrix() {
                 <td className="matrix-rate">
                   {h.frequency === "daily" &&
                   ["active_required", "completed"].includes(
-                    getHabitRuntimeState(
-                      h,
-                      today() < end ? today() : end,
-                      state,
-                    ).state,
+                    getHabitRuntimeState(h, now < end ? now : end, state).state,
                   )
-                    ? `${habitConsistency(state, h.id, today())}%`
+                    ? `${habitConsistency(state, h.id, now)}%`
                     : "—"}
                 </td>
                 <td className="matrix-streak">
                   {h.frequency === "daily" &&
                   ["active_required", "completed"].includes(
-                    getHabitRuntimeState(
-                      h,
-                      today() < end ? today() : end,
-                      state,
-                    ).state,
+                    getHabitRuntimeState(h, now < end ? now : end, state).state,
                   )
-                    ? streak(state, h.id, today()).current
+                    ? streak(state, h.id, now).current
                     : "—"}
                 </td>
               </tr>
@@ -638,7 +592,6 @@ export function TopHabits() {
 export function MilestonesCard() {
   const { state } = useTracker();
   const day = challengeDay(today(), state.settings.startDate),
-    eps = epsStats(state, today()),
     product = (state.milestones.filter((m) => m.completed).length / 8) * 100;
   const milestones = [
     {
@@ -656,11 +609,7 @@ export function MilestonesCard() {
       detail: "Day 14 · Phase 1 complete",
       done: day > 14,
     },
-    {
-      name: "Halfway through EPS",
-      detail: "35 / 70 videos completed",
-      done: eps.count >= 35,
-    },
+
     {
       name: "Your product, in the world",
       detail: "Digital product launched",

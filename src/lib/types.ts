@@ -3,6 +3,9 @@ export type HabitId =
   | "istighfar"
   | "selfControl"
   | "sleep"
+  | "spanish"
+  | "english"
+  | "dataScience"
   | "eps"
   | "quran"
   | "wake"
@@ -37,6 +40,9 @@ export type DayData = {
   prayers: boolean[];
   istighfar: number;
   selfControl: boolean | null;
+  spanish?: boolean;
+  english?: boolean;
+  dataScience?: boolean;
   bedtime: string;
   wakeTime: string;
   morningRoutineLogged?: boolean;

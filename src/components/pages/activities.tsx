@@ -1,4 +1,6 @@
 "use client";
+import { TOTAL_DAYS } from "@/config/challenge";
+
 import { useState } from "react";
 import { Edit3, Plus, Trash2 } from "lucide-react";
 import { useTracker } from "../provider";
@@ -340,9 +342,9 @@ function SessionEditor({
             value={s.date}
             min={state.settings.startDate}
             max={
-              today() < addDays(state.settings.startDate, 59)
+              today() < addDays(state.settings.startDate, TOTAL_DAYS - 1)
                 ? today()
-                : addDays(state.settings.startDate, 59)
+                : addDays(state.settings.startDate, TOTAL_DAYS - 1)
             }
             onChange={(e) => setS({ ...s, date: e.target.value })}
           />

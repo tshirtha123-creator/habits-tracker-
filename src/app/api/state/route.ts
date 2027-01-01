@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { authorized } from "@/lib/auth";
-import { loadState } from "@/lib/db";
+import { DB_SCHEMA, loadState } from "@/lib/db";
 export const dynamic = "force-dynamic";
 export async function GET() {
   if (!(await authorized()))

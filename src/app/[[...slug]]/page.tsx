@@ -2,69 +2,39 @@
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { Dashboard } from "@/components/dashboard";
-import { GrowthToday } from "@/components/growth/today";
-import { ActivityLibrary } from "@/components/growth/activities";
-import { Programs, Goals, Projects } from "@/components/growth/planning";
 import {
-  LifeAreas,
-  Templates,
-  GrowthPreferences,
-} from "@/components/growth/manage";
-import { RangeReport, Reviews } from "@/components/growth/progress";
-import { useGrowth } from "@/components/growth/provider";
-import {
-  AnalyticsView,
+  TodayView,
   CalendarView,
-  EPSView,
-  PhasesView,
-  ProductView,
-  ProjectsView,
+  AnalyticsView,
   ReviewsView,
   SettingsView,
-  TodayView,
+  ProductView,
+  ProjectsView,
 } from "@/components/views";
-const views: Record<string, React.ComponentType> = {
-  "/": Home,
-  "/today": GrowthToday,
-  "/calendar": () => <RangeReport calendar />,
+const views = {
+  "/": Dashboard,
   "/challenge": Dashboard,
+  "/today": TodayView,
   "/challenge-today": TodayView,
+  "/calendar": CalendarView,
   "/challenge-calendar": CalendarView,
+  "/analytics": AnalyticsView,
   "/challenge-analytics": AnalyticsView,
+  "/reviews": ReviewsView,
   "/challenge-reviews": ReviewsView,
-  "/eps": EPSView,
-  "/product": ProductView,
-  "/projects": Projects,
   "/activities": ProjectsView,
-  "/programs": Programs,
-  "/goals": Goals,
-  "/manage": ActivityLibrary,
-  "/life-areas": LifeAreas,
-  "/templates": Templates,
-  "/history": () => <RangeReport history />,
-  "/analytics": RangeReport,
-  "/phases": PhasesView,
-  "/reviews": Reviews,
-  "/settings": () => (
-    <div className="stack">
-      <GrowthPreferences />
-      <SettingsView />
-    </div>
-  ),
-};
-function Home() {
-  const { data } = useGrowth();
-  return <GrowthToday overview={data.preferences.dashboard === "overview"} />;
-}
+  "/projects": ProjectsView,
+  "/product": ProductView,
+  "/settings": SettingsView,
+} as Record<string, React.ComponentType>;
 export default function Page() {
-  const pathname = usePathname();
-  const View = views[pathname];
+  const View = views[usePathname()];
   return View ? (
     <View />
   ) : (
     <div className="empty">
-      <h2>This page is not part of your journey.</h2>
-      <Link href="/">Back to overview</Link>
+      <h2>Page unavailable</h2>
+      <Link href="/">Back to Challenge 60</Link>
     </div>
   );
 }

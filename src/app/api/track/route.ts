@@ -1,3 +1,5 @@
+
+import { TOTAL_DAYS, MAX_REVIEW_WEEKS } from "@/config/challenge";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { authorized, validOrigin } from "@/lib/auth";
@@ -32,7 +34,7 @@ const actionSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("review"),
-    week: z.number().int().min(1).max(10),
+    week: z.number().int().min(1).max(MAX_REVIEW_WEEKS),
     good: z.string().max(10000),
     difficult: z.string().max(10000),
     improve: z.string().max(10000),
@@ -79,7 +81,7 @@ export async function POST(request: Request) {
     const settings = row.rows[0].settings as Settings;
     const validateDate = (date: string) => {
       const day = challengeDay(date, settings.startDate);
-      if (day < 1 || day > 60)
+      if (day < 1 || day > TOTAL_DAYS)
         throw new Error("This activity is not active on the selected date.");
       if (date > today())
         throw new Error(
@@ -113,6 +115,9 @@ export async function POST(request: Request) {
         const fields: Partial<Record<keyof typeof action.patch, HabitId>> = {
           prayers: "prayer",
           istighfar: "istighfar",
+          spanish: "spanish",
+          english: "english",
+          dataScience: "dataScience",
           selfControl: "selfControl",
           bedtime: "sleep",
           wakeTime: "sleep",
@@ -148,30 +153,7 @@ export async function POST(request: Request) {
         ]);
         break;
       }
-      case "video": {
-        if (action.completedDate) {
-          validateDate(action.completedDate);
-          const count = await client.query(
-            `SELECT count(*)::int AS count FROM ${DB_SCHEMA}.eps_videos WHERE completed_date=$1 AND id<>$2`,
-            [action.completedDate, action.id],
-          );
-          if (count.rows[0].count >= 2)
-            throw new Error(
-              "Your EPS limit is two videos per day. Keep tomorrow manageable.",
-            );
-          await ensureLog(action.completedDate);
-        }
-        await client.query(
-          `UPDATE ${DB_SCHEMA}.eps_videos SET completed_date=$2,title=COALESCE($3,title),notes=COALESCE($4,notes) WHERE id=$1`,
-          [
-            action.id,
-            action.completedDate,
-            action.title ?? null,
-            action.notes ?? null,
-          ],
-        );
-        break;
-      }
+      case "video": throw new Error("This module was removed.");
       case "session": {
         const s = action.session;
         validateHabit(s.date, s.type);
@@ -202,15 +184,7 @@ export async function POST(request: Request) {
         );
         break;
       case "settings": {
-        if (action.settings.startDate !== settings.startDate) {
-          const count = await client.query(
-            `SELECT (SELECT count(*) FROM ${DB_SCHEMA}.daily_logs)+(SELECT count(*) FROM ${DB_SCHEMA}.sessions)+(SELECT count(*) FROM ${DB_SCHEMA}.eps_videos WHERE completed_date IS NOT NULL)+(SELECT count(*) FROM ${DB_SCHEMA}.weekly_reviews)+(SELECT count(*) FROM ${DB_SCHEMA}.product_milestones WHERE completed) AS count`,
-          );
-          if (Number(count.rows[0].count) > 0)
-            throw new Error(
-              "The start date is locked once progress is recorded to preserve your history.",
-            );
-        }
+        if (action.settings.startDate !== settings.startDate) throw new Error("The 2027 start date is locked.");
         await client.query(
           `UPDATE ${DB_SCHEMA}.challenges SET settings=$1,updated_at=now() WHERE id=1`,
           [JSON.stringify(action.settings)],
@@ -224,7 +198,7 @@ export async function POST(request: Request) {
     await client.query("ROLLBACK");
     const message = error instanceof Error ? error.message : "Unable to save";
     const expected =
-      /active on|Future days|EPS limit|start date is locked/.test(message);
+      /active on|Future days|start date is locked/.test(message);
     if (!expected) console.error("Save failed:", message);
     return NextResponse.json(
       {

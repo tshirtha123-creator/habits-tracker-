@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import pg from "pg";
+import { databaseSchema } from "../src/lib/database-config";
 import {
   DEFAULT_SETTINGS,
   PHASES,
@@ -10,9 +11,7 @@ if (!process.env.DATABASE_URL)
   throw new Error("Set DATABASE_URL in .env.local first.");
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const client = await pool.connect();
-const schema = process.env.DATABASE_SCHEMA || "sixty";
-if (!/^[a-z][a-z0-9_]*$/.test(schema))
-  throw new Error("Invalid database schema");
+const schema = databaseSchema();
 const seedSettings = {
   ...DEFAULT_SETTINGS,
   ...(schema !== "sixty" && process.env.TEST_START_DATE
@@ -42,18 +41,6 @@ try {
     await client.query(
       `INSERT INTO ${schema}.habits VALUES($1,$2) ON CONFLICT(id) DO UPDATE SET definition=EXCLUDED.definition`,
       [h.id, JSON.stringify(h)],
-    );
-  for (let i = 1; i <= 70; i++)
-    await client.query(
-      `INSERT INTO ${schema}.eps_videos(id,category,number,title) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING`,
-      [
-        i,
-        i <= 60 ? "EPS" : "Science Education",
-        i <= 60 ? i : i - 60,
-        i <= 60
-          ? `EPS lesson ${String(i).padStart(2, "0")}`
-          : `Science Education ${String(i - 60).padStart(2, "0")}`,
-      ],
     );
   for (const [i, name] of PRODUCT_MILESTONES.entries())
     await client.query(

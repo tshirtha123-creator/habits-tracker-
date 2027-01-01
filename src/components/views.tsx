@@ -1,7 +1,6 @@
 "use client";
 export { TodayView } from "./pages/today";
 export { CalendarView } from "./pages/calendar";
-export { EPSView } from "./pages/eps";
 export { ProductView } from "./pages/product";
 export { ProjectsView } from "./pages/activities";
 export { PhasesView } from "./pages/phases";

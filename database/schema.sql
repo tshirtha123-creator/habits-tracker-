@@ -20,4 +20,4 @@ CREATE TABLE IF NOT EXISTS sixty.sessions (
 );
 CREATE INDEX IF NOT EXISTS sessions_date_type ON sixty.sessions(date,type);
 CREATE TABLE IF NOT EXISTS sixty.product_milestones (id integer PRIMARY KEY, name text NOT NULL, completed boolean NOT NULL DEFAULT false);
-CREATE TABLE IF NOT EXISTS sixty.weekly_reviews (week integer PRIMARY KEY CHECK(week BETWEEN 1 AND 10), good text NOT NULL DEFAULT '', difficult text NOT NULL DEFAULT '', improve text NOT NULL DEFAULT '', updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS sixty.weekly_reviews (week integer PRIMARY KEY CHECK(week BETWEEN 1 AND 53), good text NOT NULL DEFAULT '', difficult text NOT NULL DEFAULT '', improve text NOT NULL DEFAULT '', updated_at timestamptz NOT NULL DEFAULT now());

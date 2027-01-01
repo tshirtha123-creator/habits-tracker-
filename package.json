@@ -4,12 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "db:setup": "tsx --env-file=.env.local scripts/setup-db.ts",
+    "db:setup": "tsx --env-file-if-exists=.env.local scripts/setup-db.ts",
     "test:e2e": "playwright test",
     "db:growth": "tsx --env-file=.env.local scripts/migrate-growth.ts",
     "db:verify-growth": "tsx --env-file=.env.local scripts/verify-growth.ts"
@@ -21,7 +21,7 @@
     "class-variance-authority": "latest",
     "clsx": "latest",
     "lucide-react": "latest",
-    "next": "latest",
+    "next": "16.5.3",
     "pg": "latest",
     "react": "latest",
     "react-dom": "latest",
@@ -29,7 +29,7 @@
     "server-only": "^0.0.1",
     "tailwind-merge": "latest",
     "tailwindcss": "^4",
-    "zod": "latest"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "latest",
@@ -38,7 +38,7 @@
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "eslint": "^9",
-    "eslint-config-next": "latest",
+    "eslint-config-next": "16.5.3",
     "prettier": "^3.9.6",
     "tsx": "latest",
     "typescript": "^5"

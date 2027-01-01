@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { TrackerProvider } from "@/components/provider";
 import { Shell } from "@/components/shell";
-import { GrowthProvider } from "@/components/growth/provider";
 import "@fontsource-variable/manrope";
 import "./globals.css";
 export const metadata: Metadata = {
-  title: "Personal Growth OS / Your next chapter",
+  title: "Challenge 60",
   description:
-    "A personal 60-day discipline dashboard. Protect your minimums, build your foundation, and make lasting progress.",
+    "A personal discipline dashboard for 2027. Protect your minimums, build your foundation, and make lasting progress.",
   robots: { index: false, follow: false },
 };
 export default function RootLayout({
@@ -19,9 +18,7 @@ export default function RootLayout({
     <html lang="en" data-theme="dark">
       <body>
         <TrackerProvider>
-          <GrowthProvider>
-            <Shell>{children}</Shell>
-          </GrowthProvider>
+          <Shell>{children}</Shell>
         </TrackerProvider>
       </body>
     </html>

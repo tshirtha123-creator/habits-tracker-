@@ -1,3 +1,5 @@
+
+import { TOTAL_DAYS } from "@/config/challenge";
 import { HABITS } from "@/config/habits";
 import { addDays, datesBetween, sleepHours, weekBounds } from "./dates";
 import type { AppState, DayData, Habit, HabitId, Rule } from "./types";
@@ -46,6 +48,10 @@ export function habitValue(state: AppState, date: string, id: HabitId): number {
       return d.prayers.filter(Boolean).length;
     case "istighfar":
       return d.istighfar;
+    case "spanish":
+    case "english":
+    case "dataScience":
+      return d[id] ? 1 : 0;
     case "selfControl":
       return d.selfControl ? 1 : 0;
     case "sleep":
@@ -121,7 +127,7 @@ export function weeklyScore(
   const { start, end } = weekBounds(date, state.settings.weekStart);
   const habit = HABITS.find((h) => h.id === id)!;
   const phaseStart = addDays(state.settings.startDate, habit.start - 1);
-  const challengeEnd = addDays(state.settings.startDate, 59);
+  const challengeEnd = addDays(state.settings.startDate, TOTAL_DAYS - 1);
   const effectiveEnd = end < challengeEnd ? end : challengeEnd;
   const cutoff = asOf < effectiveEnd ? asOf : effectiveEnd;
   const value = state.sessions.filter(
