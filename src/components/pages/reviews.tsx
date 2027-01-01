@@ -1,4 +1,6 @@
 "use client";
+import { TOTAL_DAYS } from "@/config/challenge";
+
 import { useState } from "react";
 import { Check, Sparkles } from "lucide-react";
 import { useTracker } from "../provider";
@@ -24,7 +26,7 @@ export function ReviewsView() {
       state.settings.startDate,
       state.settings.weekStart,
     ).start,
-    last = addDays(state.settings.startDate, 59),
+    last = addDays(state.settings.startDate, TOTAL_DAYS - 1),
     weeks = Math.ceil(datesBetween(first, last).length / 7);
   const [week, setWeek] = useState(
     Math.max(
@@ -59,17 +61,19 @@ export function ReviewsView() {
   return (
     <>
       <div className="section-toolbar">
-        <div className="segmented week-tabs">
-          {Array.from({ length: weeks }, (_, i) => (
-            <button
-              className={week === i + 1 ? "selected" : ""}
-              key={i}
-              onClick={() => setWeek(i + 1)}
-            >
-              Week {i + 1}
-            </button>
-          ))}
-        </div>
+        <label>
+          Review week{" "}
+          <select
+            value={week}
+            onChange={(e) => setWeek(Number(e.target.value))}
+          >
+            {Array.from({ length: weeks }, (_, i) => (
+              <option key={i + 1} value={i + 1}>
+                Week {i + 1}
+              </option>
+            ))}
+          </select>
+        </label>
         <span className="small-muted">
           {formatDate(start)} — {formatDate(end)}
         </span>
@@ -110,7 +114,6 @@ export function ReviewsView() {
           <Panel title="The week in numbers">
             <div className="review-stats">
               {[
-                ["EPS videos", stats.eps],
                 ["Quran pages", stats.quran],
                 ["Istighfar", stats.istighfar.toLocaleString()],
                 ["Average sleep", `${stats.sleep.toFixed(1)}h`],

@@ -225,7 +225,7 @@ function Login({ onSuccess }: { onSuccess: () => void }) {
           sixty<span className="brand-dot">/</span>
         </div>
         <div>
-          <span className="eyebrow">60 DAYS. ONE COMMITMENT.</span>
+          <span className="eyebrow">YOUR 2027 CHALLENGE</span>
           <h1>
             Small steps.
             <br />A different you.

@@ -1,4 +1,6 @@
 "use client";
+import { TOTAL_DAYS } from "@/config/challenge";
+
 import { useState } from "react";
 import {
   Area,
@@ -25,24 +27,25 @@ import { Panel } from "./primitives";
 export function DailyChart() {
   const { state } = useTracker();
   const [range, setRange] = useState(14);
+  const now = today();
   const current = Math.max(
     1,
-    Math.min(60, challengeDay(today(), state.settings.startDate)),
+    Math.min(TOTAL_DAYS, challengeDay(now, state.settings.startDate)),
   );
-  const start = range === 60 ? 0 : Math.max(0, current - range);
+  const start = range === TOTAL_DAYS ? 0 : Math.max(0, current - range);
   const data = Array.from({ length: range }, (_, i) => {
     const day = start + i + 1;
     const date = addDays(state.settings.startDate, day - 1);
-    const score = scoreDay(state, date);
+    const score = date <= now ? scoreDay(state, date) : null;
     return {
       date,
       label: formatDate(date),
       day,
       phase: phaseForDay(day)?.name,
-      minimum: date <= today() ? score.minimumPct : null,
-      target: date <= today() ? score.targetPct : null,
+      minimum: score?.minimumPct ?? null,
+      target: score?.targetPct ?? null,
     };
-  }).filter((x) => x.day <= 60);
+  }).filter((x) => x.day <= TOTAL_DAYS);
   const hasProgress = data.some((d) => (d.minimum ?? 0) > 0);
   return (
     <Panel
@@ -51,13 +54,13 @@ export function DailyChart() {
       className="chart-panel"
       action={
         <div className="segmented">
-          {[7, 14, 30, 60].map((n) => (
+          {[7, 14, 30, TOTAL_DAYS].map((n) => (
             <button
               key={n}
               className={range === n ? "selected" : ""}
               onClick={() => setRange(n)}
             >
-              {n === 60 ? "All 60" : `${n} days`}
+              {n === TOTAL_DAYS ? "Full year" : `${n} days`}
             </button>
           ))}
         </div>
@@ -172,7 +175,7 @@ export function MetricChart({
   color?: string;
 }) {
   const { state } = useTracker();
-  const data = Array.from({ length: 60 }, (_, i) => {
+  const data = Array.from({ length: TOTAL_DAYS }, (_, i) => {
     const date = addDays(state.settings.startDate, i);
     const d = dayData(state, date);
     return {
@@ -196,7 +199,7 @@ export function MetricChart({
       d.day <=
       Math.max(
         14,
-        Math.min(60, challengeDay(today(), state.settings.startDate)),
+        Math.min(TOTAL_DAYS, challengeDay(today(), state.settings.startDate)),
       ),
   );
   return (

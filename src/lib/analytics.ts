@@ -1,3 +1,5 @@
+
+import { TOTAL_DAYS } from "@/config/challenge";
 import { HABITS } from "@/config/habits";
 import { addDays, challengeDay, datesBetween, sleepHours } from "./dates";
 import {
@@ -14,7 +16,7 @@ export function aggregate(state: AppState, start: string, end: string) {
   const dates = datesBetween(start, end).filter(
     (d) =>
       challengeDay(d, state.settings.startDate) >= 1 &&
-      challengeDay(d, state.settings.startDate) <= 60,
+      challengeDay(d, state.settings.startDate) <= TOTAL_DAYS,
   );
   const scores = dates.map((d) => scoreDay(state, d));
   const logs = state.logs.filter((l) => l.date >= start && l.date <= end);
@@ -61,9 +63,9 @@ export function aggregate(state: AppState, start: string, end: string) {
 export function streak(state: AppState, id: HabitId, asOf: string) {
   const h = HABITS.find((h) => h.id === id)!;
   const end =
-    asOf < addDays(state.settings.startDate, 59)
+    asOf < addDays(state.settings.startDate, TOTAL_DAYS - 1)
       ? asOf
-      : addDays(state.settings.startDate, 59);
+      : addDays(state.settings.startDate, TOTAL_DAYS - 1);
   let running = 0,
     longest = 0,
     current = 0;
@@ -106,7 +108,7 @@ export function epsStats(state: AppState, asOf: string) {
   const remaining = 70 - count;
   const elapsed = Math.max(
     0,
-    Math.min(60, challengeDay(asOf, state.settings.startDate)),
+    Math.min(TOTAL_DAYS, challengeDay(asOf, state.settings.startDate)),
   );
   const pace = elapsed ? count / elapsed : 0;
   const daysLeft = Math.max(0, 35 - elapsed);

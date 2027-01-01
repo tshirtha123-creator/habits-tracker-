@@ -1,4 +1,6 @@
 "use client";
+import { TOTAL_DAYS } from "@/config/challenge";
+
 import { Check, Flag } from "lucide-react";
 import { useTracker } from "../provider";
 import { challengeDay, today } from "@/lib/dates";
@@ -72,7 +74,7 @@ export function ProductView() {
               <button
                 disabled={
                   challengeDay(today(), state.settings.startDate) < 1 ||
-                  challengeDay(today(), state.settings.startDate) > 60
+                  challengeDay(today(), state.settings.startDate) > TOTAL_DAYS
                 }
                 key={m.id}
                 className={m.completed ? "complete" : ""}

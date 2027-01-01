@@ -1,4 +1,6 @@
 "use client";
+import { TOTAL_DAYS } from "@/config/challenge";
+
 import { Download } from "lucide-react";
 import { useTracker } from "../provider";
 import { HABITS } from "@/config/habits";
@@ -16,9 +18,9 @@ export function AnalyticsView() {
   const { state } = useTracker();
   const now = today(),
     end =
-      now < addDays(state.settings.startDate, 59)
+      now < addDays(state.settings.startDate, TOTAL_DAYS - 1)
         ? now
-        : addDays(state.settings.startDate, 59),
+        : addDays(state.settings.startDate, TOTAL_DAYS - 1),
     stats = aggregate(state, state.settings.startDate, end),
     self = streak(state, "selfControl", end),
     early = (id: (typeof HABITS)[number]["id"]) =>
@@ -28,8 +30,8 @@ export function AnalyticsView() {
       <div className="report-heading">
         <div>
           <span className="eyebrow">
-            {challengeDay(now, state.settings.startDate) > 60
-              ? "YOUR 60-DAY TRANSFORMATION REPORT"
+            {challengeDay(now, state.settings.startDate) > TOTAL_DAYS
+              ? "2027 PROGRESS REPORT"
               : "YOUR JOURNEY SO FAR"}
           </span>
           <h2>More than a percentage.</h2>
@@ -67,11 +69,6 @@ export function AnalyticsView() {
           label="Quran pages"
           value={stats.quran}
           detail={`${early("quran")} before activation · ${stats.quran - early("quran")} after activation`}
-        />
-        <Stat
-          label="EPS learning"
-          value={`${stats.eps * 2}h`}
-          detail={`${stats.eps} / 70 videos · ${Math.round((stats.eps / 70) * 100)}%`}
         />
         <Stat
           label="Digital product"
@@ -112,11 +109,6 @@ export function AnalyticsView() {
       <DailyChart />
       <div className="analytics-grid">
         <MetricChart kind="sleep" title="Restful sleep · hours" />
-        <MetricChart
-          kind="eps"
-          title="EPS learning · cumulative videos"
-          color="#56c6e7"
-        />
         <MetricChart
           kind="product"
           title="Digital product · hours"

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Check, ChevronRight, Minus, Plus } from "lucide-react";
+import { Check, Minus, Plus } from "lucide-react";
 import { HABITS, PRAYERS } from "@/config/habits";
 import { useTracker } from "./provider";
 import {
@@ -17,7 +17,6 @@ import { sleepHours, today } from "@/lib/dates";
 import type { Habit } from "@/lib/types";
 import { HabitIcon, Progress, Panel, CheckMark } from "./primitives";
 import { Button } from "./ui/button";
-import Link from "next/link";
 export function NumberField({
   value,
   onCommit,
@@ -77,7 +76,7 @@ export function HabitRow({
   habit: Habit;
   compact: boolean;
 }) {
-  const { state, date, patchDay, save } = useTracker();
+  const { state, date, patchDay } = useTracker();
   const d = dayData(state, date),
     rule = ruleFor(state, date, h),
     value = habitValue(state, date, h.id),
@@ -373,64 +372,7 @@ export function HabitRow({
               )}
             </div>
           )}
-          {h.id === "eps" && (
-            <div className="eps-quick-list">
-              {state.videos
-                .filter((v) => v.completedDate === date)
-                .map((v) => (
-                  <div key={v.id}>
-                    <Check size={14} />
-                    {v.title}
-                    <button
-                      disabled={disabled}
-                      className="text-link"
-                      onClick={() =>
-                        save(
-                          { type: "video", id: v.id, completedDate: null },
-                          (s) => ({
-                            ...s,
-                            videos: s.videos.map((x) =>
-                              x.id === v.id ? { ...x, completedDate: null } : x,
-                            ),
-                          }),
-                        )
-                      }
-                    >
-                      Undo
-                    </button>
-                  </div>
-                ))}
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={
-                  disabled ||
-                  value >= 2 ||
-                  !state.videos.some((v) => !v.completedDate)
-                }
-                onClick={() => {
-                  const v = state.videos.find((v) => !v.completedDate);
-                  if (v)
-                    void save(
-                      { type: "video", id: v.id, completedDate: date },
-                      (s) => ({
-                        ...s,
-                        videos: s.videos.map((x) =>
-                          x.id === v.id ? { ...x, completedDate: date } : x,
-                        ),
-                      }),
-                    );
-                }}
-              >
-                <Plus size={14} />
-                Complete next video
-              </Button>
-              <Link className="text-link" href="/eps">
-                Choose a video
-                <ChevronRight size={13} />
-              </Link>
-            </div>
-          )}
+          {(h.id==="spanish"||h.id==="english"||h.id==="dataScience")&&<Button disabled={disabled} onClick={()=>patchDay(date,{[h.id]:!value})}>{value?"Undo completion":"Mark complete"}</Button>}
           <span
             className={`habit-status ${value >= rule.minimum ? "success" : ""}`}
           >

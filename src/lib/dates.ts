@@ -10,8 +10,14 @@ export function difference(date: string, start: string): number {
     (Date.parse(date + "T12:00:00Z") - Date.parse(start + "T12:00:00Z")) / DAY,
   );
 }
+const challengeCalendarClock = new Intl.DateTimeFormat("en-CA", {
+  timeZone: CHALLENGE_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 export function today(): string {
-  return dateInTimeZone(new Date(), CHALLENGE_TIME_ZONE);
+  return challengeCalendarClock.format(new Date());
 }
 export function dateInTimeZone(date: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -35,7 +41,7 @@ export function challengeStatus(date: string, start: string) {
     phase: phaseForDay(day),
     elapsed: Math.max(0, Math.min(TOTAL_DAYS, day)),
     remaining: Math.max(0, TOTAL_DAYS - Math.max(0, day)),
-    end: addDays(start, 59),
+    end: addDays(start, TOTAL_DAYS - 1),
   };
 }
 export function formatDate(

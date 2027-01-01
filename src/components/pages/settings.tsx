@@ -1,4 +1,6 @@
 "use client";
+import { TOTAL_DAYS } from "@/config/challenge";
+
 import { useState } from "react";
 import { ArrowRight, Check, Download } from "lucide-react";
 import { useTracker } from "../provider";
@@ -37,13 +39,7 @@ export function SettingsView() {
               <input
                 type="date"
                 value={settings.startDate}
-                disabled={
-                  state.logs.length > 0 ||
-                  state.sessions.length > 0 ||
-                  state.reviews.length > 0 ||
-                  state.videos.some((v) => v.completedDate) ||
-                  state.milestones.some((m) => m.completed)
-                }
+                readOnly
                 onChange={(e) =>
                   setSettings({ ...settings, startDate: e.target.value })
                 }
@@ -51,11 +47,11 @@ export function SettingsView() {
               />
             </label>
             <p className="panel-note">
-              60 days · Ends{" "}
+              {TOTAL_DAYS} days · Ends{" "}
               {settings.startDate
-                ? formatDate(addDays(settings.startDate, 59))
+                ? formatDate(addDays(settings.startDate, TOTAL_DAYS - 1))
                 : "—"}
-              . The start date locks after your first recorded activity.
+              . This tracker follows the 2027 calendar year.
             </p>
             <label>
               Week begins
@@ -91,7 +87,7 @@ export function SettingsView() {
           <Panel title="Your targets" kicker="CONSISTENT, NEVER ESCALATING">
             <p className="panel-note">
               Changes apply to days you have not logged yet. Logged days retain
-              their original rules. EPS and Salat requirements stay fixed.
+              their original rules. Salat requirements stay fixed.
             </p>
             <div className="target-settings">
               <div>

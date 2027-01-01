@@ -102,13 +102,13 @@ ALTER TABLE sixty.activity_entries FORCE ROW LEVEL SECURITY;
 DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname='sixty' AND tablename='activity_entries' AND policyname='growth_owner') THEN CREATE POLICY growth_owner ON sixty.activity_entries USING (owner_id=NULLIF(current_setting('app.owner_id',true),'')::uuid) WITH CHECK (owner_id=NULLIF(current_setting('app.owner_id',true),'')::uuid); END IF; END $$;
 -- The connection owner may have BYPASSRLS. Runtime transactions assume this restricted role.
 DO $$ BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sixty_growth_runtime') THEN
-  CREATE ROLE sixty_growth_runtime NOLOGIN NOBYPASSRLS;
- ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sixty_growth_runtime' AND (rolbypassrls OR rolsuper OR rolcanlogin)) THEN
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sixty_restored_runtime') THEN
+  CREATE ROLE sixty_restored_runtime NOLOGIN NOBYPASSRLS;
+ ELSIF EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sixty_restored_runtime' AND (rolbypassrls OR rolsuper OR rolcanlogin)) THEN
   RAISE EXCEPTION 'Growth runtime role must be NOLOGIN, NOSUPERUSER, NOBYPASSRLS';
  END IF;
- EXECUTE format('GRANT sixty_growth_runtime TO %I',current_user);
+ EXECUTE format('GRANT sixty_restored_runtime TO %I',current_user);
 END $$;
-GRANT USAGE ON SCHEMA sixty TO sixty_growth_runtime;
-GRANT SELECT,INSERT,UPDATE ON sixty.growth_owners,sixty.life_areas,sixty.programs,sixty.activities,sixty.program_phases,sixty.program_activities,sixty.goals,sixty.goal_progress_entries,sixty.projects,sixty.project_items,sixty.project_work_sessions,sixty.growth_reviews,sixty.activity_templates,sixty.growth_preferences,sixty.activity_entries TO sixty_growth_runtime;
-GRANT SELECT,INSERT ON sixty.activity_rule_versions TO sixty_growth_runtime;
+GRANT USAGE ON SCHEMA sixty TO sixty_restored_runtime;
+GRANT SELECT,INSERT,UPDATE ON sixty.growth_owners,sixty.life_areas,sixty.programs,sixty.activities,sixty.program_phases,sixty.program_activities,sixty.goals,sixty.goal_progress_entries,sixty.projects,sixty.project_items,sixty.project_work_sessions,sixty.growth_reviews,sixty.activity_templates,sixty.growth_preferences,sixty.activity_entries TO sixty_restored_runtime;
+GRANT SELECT,INSERT ON sixty.activity_rule_versions TO sixty_restored_runtime;

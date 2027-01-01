@@ -1,3 +1,5 @@
+
+import { TOTAL_DAYS } from "@/config/challenge";
 import { challengeDay, phaseForDay } from "./dates";
 import type { AppState, Habit } from "./types";
 
@@ -13,7 +15,7 @@ export function getHabitRuntimeState(
 ) {
   const day = challengeDay(date, progress.settings.startDate);
   let state: HabitState;
-  if (day < 1 || day > 60 || habit.enabled === false) state = "inactive";
+  if (day < 1 || day > TOTAL_DAYS || habit.enabled === false) state = "inactive";
   else if (
     habit.id === "eps" &&
     (progress.videos ?? []).filter(

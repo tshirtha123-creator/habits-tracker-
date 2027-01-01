@@ -37,7 +37,7 @@ try {
     baseline.before,
     "Original data must match pre-migration baseline",
   );
-  await c.query("SET LOCAL ROLE sixty_growth_runtime");
+  await c.query("SET LOCAL ROLE sixty_restored_runtime");
   await c.query("SELECT set_config('app.owner_id',$1,true)", [
     "00000000-0000-4000-8000-000000000001",
   ]);

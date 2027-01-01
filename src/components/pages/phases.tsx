@@ -1,10 +1,12 @@
 "use client";
+import { TOTAL_DAYS } from "@/config/challenge";
+
 import { Flag, GraduationCap, Sparkles } from "lucide-react";
 import { useTracker } from "../provider";
 import { HABITS } from "@/config/habits";
 import { PHASES } from "@/config/challenge";
 import { addDays, challengeDay, formatDate, today } from "@/lib/dates";
-import { aggregate, epsStats } from "@/lib/analytics";
+import { aggregate } from "@/lib/analytics";
 import { BonusSummary } from "../bonus-summary";
 import { HabitIcon, Panel, Progress, Stat } from "../primitives";
 
@@ -53,10 +55,6 @@ export function PhasesView() {
               </div>
               <div className="review-stats">
                 <div>
-                  <span>EPS videos</span>
-                  <strong>{stats.eps}</strong>
-                </div>
-                <div>
                   <span>Istighfar</span>
                   <strong>{stats.istighfar.toLocaleString()}</strong>
                 </div>
@@ -96,7 +94,7 @@ export function PhasesView() {
         <div>
           <strong>The plan grows. The foundation stays.</strong>
           <p>
-            When EPS is complete, redirect those study hours into sport,
+            Balance your study time with sport,
             learning, your digital product, and productive web projects.
           </p>
         </div>
@@ -109,19 +107,18 @@ export function PhasesView() {
 export function JourneyMilestones() {
   const { state } = useTracker();
   const day = challengeDay(today(), state.settings.startDate),
-    eps = epsStats(state, today()),
     product = (state.milestones.filter((m) => m.completed).length / 8) * 100;
-  const dates = [1, 7, 14, 15, 30, 35, 36, 45, 60],
+  const dates = [1, 7, 14, 15, 30, 35, 36, 45, TOTAL_DAYS],
     labels = [
       "Challenge started",
       "First week complete",
       "Foundation complete",
       "Build begins",
       "Halfway through",
-      "Build complete · EPS goal",
+      "Build complete",
       "Performance begins",
       "75% of the journey",
-      "60-day challenge complete",
+      "2027 challenge complete",
     ];
   return (
     <Panel title="A journey of meaningful moments">
@@ -142,16 +139,7 @@ export function JourneyMilestones() {
             </small>
           </div>
         ))}
-        {[25, 50, 75, 100].map((n) => (
-          <div
-            className={eps.percentage >= n ? "reached" : ""}
-            key={`eps-${n}`}
-          >
-            <GraduationCap size={17} />
-            <strong>EPS {n}% complete</strong>
-            <small>{Math.ceil((70 * n) / 100)} of 70 lessons</small>
-          </div>
-        ))}
+
         {[25, 50, 75, 100].map((n) => (
           <div className={product >= n ? "reached" : ""} key={`product-${n}`}>
             <Flag size={17} />

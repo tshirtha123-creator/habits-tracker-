@@ -4140,3 +4140,8 @@ svg {
     font-size: 19px;
   }
 }
+
+.year-month{grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,10px)}
+.year-month .calendar-day{min-width:0;min-height:56px;padding:clamp(4px,1vw,10px);text-align:left}
+.year-month .calendar-day small{display:block;font-size:clamp(8px,1.6vw,12px)}
+.year-month .calendar-weekday{text-align:center;min-width:0}

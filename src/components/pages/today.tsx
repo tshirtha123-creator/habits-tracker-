@@ -7,7 +7,6 @@ import { HabitsList, BonusHabits } from "../habits";
 import { Panel, Ring } from "../primitives";
 import { Button } from "../ui/button";
 import { BonusSummary } from "../bonus-summary";
-import { EPSCard } from "../dashboard";
 import { AutoText } from "./shared";
 import { WeeklyActivities } from "./activities";
 
@@ -68,7 +67,7 @@ export function TodayView() {
               onClick={() => {
                 if (
                   window.confirm(
-                    `Clear all habits, EPS completions, and sessions for ${formatDate(date)}?`,
+                    `Clear all habits and sessions for ${formatDate(date)}?`,
                   )
                 )
                   void save({ type: "deleteDay", date });
@@ -107,7 +106,6 @@ export function TodayView() {
             </p>
           </div>
         </Panel>
-        <EPSCard />
         <BonusSummary start={date} title="Extra effort today" />
       </div>
     </div>
